@@ -807,12 +807,18 @@ fn suffix_gloss(reading: &str) -> &'static str {
         "še₃" => "vers, pour",
         "ta" => "depuis, de la part de",
         "kam" => "c'est celui de…",
-        "mu" | "in" | "i₃" | "ba" | "bi₂" => "préfixe du verbe",
+        "mu" | "in" | "i₃" | "bi₂" => "préfixe du verbe",
+        "ba" => {
+            "syllabe « ba » ; en tête d'un verbe, préfixe ; après un nom, « son, sa » + génitif"
+        }
+        "ka" => "syllabe « ka » ; en fin de groupe, génitif + « dans, à »",
+        "e" => "syllabe « e » ; après un nom, marque de celui qui agit",
+        "ḫe₂" => "préfixe du souhait : « que… ! »",
+        "da" => "prolonge le mot précédent ; ou « avec »",
+        "ra" => "prolonge le mot précédent ; ou « à, pour »",
         "na" => "syllabe « na » ; dans un verbe : pour lui, pour elle",
         "a" => "syllabe « a » ; en fin de verbe, marque la relative",
-        "ma" | "ga" | "la" | "la₂" | "ra" | "da" => {
-            "prolonge le mot précédent (souvent le génitif)"
-        }
+        "ma" | "ga" | "la" | "la₂" => "prolonge le mot précédent (souvent le génitif)",
         _ => "note un son",
     }
 }

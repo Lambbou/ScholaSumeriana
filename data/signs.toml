@@ -122,7 +122,7 @@ id = "|SAL.TUG₂|"
 name = "NIN"
 logs = [["nin", "dame, maîtresse, reine"]]
 phons = []
-story = "MUNUS « femme » suivi d'une étoffe : la dame, la souveraine. Le mot ouvre le nom d'innombrables divinités, comme Ningal, Ninlil ou Ninĝirsu."
+story = "MUNUS « femme » suivi d'une étoffe : la dame, la souveraine. Le mot ouvre le nom d'innombrables divinités : des déesses, comme Ningal ou Ninlil, mais aussi des dieux, comme Ninĝirsu, « le seigneur de Ĝirsu »."
 similar = ["SAL", "DAM"]
 
 [[sign]]
@@ -171,7 +171,7 @@ id = "KAK"
 name = "KAK (DU₃)"
 logs = [["du₃", "construire, bâtir"], ["gag", "piquet, clou"]]
 phons = []
-story = "Un piquet à tête triangulaire, comme les clous de fondation enfouis sous les temples. Du piquet, on passe à l'acte de bâtir."
+story = "Un piquet à tête triangulaire, comme les clous de fondation enfouis sous les temples. Le même signe écrit aussi « bâtir », du₃ : le lien est facile à retenir."
 similar = ["NI", "IN"]
 
 [[sign]]
@@ -179,7 +179,7 @@ id = "IN"
 name = "IN"
 logs = []
 phons = ["in"]
-story = "Un pur phonogramme. Il note très souvent le préfixe verbal in-, celui d'un « il a… » : in-du₃ « il a construit »."
+story = "Presque toujours un phonogramme. Il note très souvent le préfixe verbal in-, celui d'un « il a… » : in-du₃ « il a construit »."
 similar = ["NI", "SAR", "LU₂"]
 
 [[sign]]
@@ -205,7 +205,7 @@ id = "GAL"
 name = "GAL"
 logs = [["gal", "grand"]]
 phons = ["gal"]
-story = "« Grand ». L'adjectif suit le nom : e₂-gal, « la grande maison », c'est le palais. Le mot est passé en akkadien (ekallum) puis dans d'autres langues sémitiques."
+story = "« Grand ». L'adjectif suit le nom : e₂-gal, « la grande maison », c'est le palais. e₂-gal est passé en akkadien (ekallum), puis dans d'autres langues sémitiques."
 similar = ["LUGAL", "TA"]
 
 [[sign]]
@@ -247,7 +247,7 @@ name = "SAR"
 logs = [["sar", "écrire"], ["kiri₆", "verger, jardin"], ["mu₂", "pousser, croître"]]
 phons = ["sar"]
 det = ["sar", "se place après les noms de légumes et de plantes potagères"]
-story = "Des plantes qui poussent dans un carré de terre. Le signe veut dire aussi « écrire » : les clous s'alignent sur la tablette comme les pousses au jardin."
+story = "Des plantes qui poussent dans un carré de terre. Le signe veut dire aussi « écrire », sans doute parce que les deux mots se ressemblaient. Pour le retenir : les clous s'alignent sur la tablette comme les pousses au jardin."
 similar = ["IN", "ŠE"]
 
 [[sign]]
@@ -326,7 +326,7 @@ similar = ["DU", "RI"]
 [[sign]]
 id = "TI"
 name = "TI"
-logs = [["ti", "vie, vivre (til₃)"], ["ti", "côte ; flèche"]]
+logs = [["ti", "vie, vivre ; flèche ; dans šu … ti : recevoir"]]
 phons = ["ti"]
 story = "Une flèche, ti. Comme « vie » se disait presque de la même façon, la flèche a servi à l'écrire : c'est l'exemple classique du rébus à l'origine des phonogrammes."
 similar = ["BAL", "AN"]
@@ -485,7 +485,7 @@ id = "PA"
 name = "PA"
 logs = [["ĝidru", "sceptre, bâton"], ["ugula", "chef, contremaître"]]
 phons = ["pa"]
-story = "Une branche, un bâton : celui du chef. Il ouvre l'écriture de deux métiers, ensi₂ « gouverneur » et sipa « berger »."
+story = "Une branche, un bâton : celui du chef. Il ouvre l'écriture de deux titres, ensi₂ « gouverneur » et sipa « berger »."
 similar = ["GIŠ", "MAŠ", "NU"]
 
 [[sign]]
@@ -815,7 +815,7 @@ similar = ["TE", "KUN"]
 [[sign]]
 id = "SUR"
 name = "SUR"
-logs = [["sur", "presser, filer"]]
+logs = [["sur", "presser, filer ; délimiter"]]
 phons = ["sur"]
 story = "On le lit dans ki-sur-ra, « la frontière, le territoire délimité »."
 similar = ["GAR", "BAR"]

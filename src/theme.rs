@@ -251,8 +251,9 @@ pub fn gloss_job(
         TextFormat {
             font_id: body(size * 0.68),
             color: sense_color,
-            line_height: Some(size * LINE),
-            valign: egui::Align::Center,
+            // Ligne plus basse que la rangée : les deux corps partagent leur ligne de base.
+            line_height: Some(size),
+            valign: egui::Align::BOTTOM,
             ..Default::default()
         },
     );

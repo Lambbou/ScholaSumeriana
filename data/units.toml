@@ -30,7 +30,7 @@ Les indices, comme dans lu₂ ou u₄, ne se prononcent pas. Ils servent aux ass
 
 [[unit]]
 title = "La brique d'Ur"
-subtitle = "Lire une vraie brique de fondation"
+subtitle = "Lire une vraie brique estampillée"
 lessons = [["E₂", "KAK", "IN"], ["AB", "MA", "GAL"], ["KAL", "GA", "UŠ"]]
 note_title = "Le génitif caché"
 note = """« Roi d'Ur » se dit lugal urim-ak. La marque du génitif est -ak, mais le -k final ne s'écrit pas.
@@ -50,7 +50,7 @@ L'inverse existe aussi : plusieurs signes se lisent « du » ou « gu ». C'est 
 
 Certaines écritures sont à l'envers : on trace EN.ZU mais on lit suen, le dieu-lune.
 
-Le modèle d'un sceau est toujours le même : nom, métier, dumu + nom du père. S'il s'adresse à un supérieur, il finit par arad₂-zu, « ton serviteur »."""
+Le modèle d'un sceau varie peu : nom, métier, dumu + nom du père. Quand il s'adresse à un supérieur, il s'ouvre sur le nom de celui-ci et finit le plus souvent par arad₂-zu, « ton serviteur »."""
 
 [[unit]]
 title = "La dédicace"
@@ -63,7 +63,7 @@ mu- ouvre la forme conjuguée (son rôle exact est discuté) ;
 -na- signifie « pour lui, pour elle » ;
 du₃ est la base, « construire ».
 
-Celui qui agit porte l'ergatif -e. Après un génitif en -ak, la rencontre des deux donne -ak-e, écrit -ke₄ : lugal … ki-uri-ke₄.
+Celui qui agit sur quelque chose (le sujet d'un verbe transitif) porte l'ergatif -e. Après un génitif en -ak, la rencontre des deux donne -ak-e, écrit -ke₄ : lugal … ki-uri-ke₄.
 
 D'autres petites marques suivent les noms : -še₃ « vers, pour », -ta « depuis », -da « avec », -ra « à »."""
 
@@ -121,9 +121,9 @@ title = "Sons et syllabes"
 subtitle = "Épouses, montagnes, noms akkadiens"
 lessons = [["DAM", "KUR", "TUM"], ["E", "I", "LI"], ["IM", "UM", "HA"]]
 note_title = "Quand l'akkadien s'invite"
-note = """À la cour d'Ur, sumérien et akkadien se côtoient. Pour écrire un nom akkadien, qui n'a pas de logogramme sumérien, le scribe l'épelle avec des phonogrammes : di-ri-tum, ou ici diri-tum.
+note = """À la cour d'Ur, sumérien et akkadien se côtoient. Pour écrire un nom akkadien, le scribe l'épelle souvent avec des phonogrammes : a-ḫu-ni, Aḫuni. Il peut aussi écrire un mot sumérien et laisser une syllabe trahir la lecture akkadienne : diri-tum, « Watartum ».
 
-Les syllabes simples (e, i, li, im, um, ḫa…) prennent alors toute leur importance. Ce sont elles qui permettront au cunéiforme de noter l'akkadien, puis le hittite, l'élamite ou le hourrite."""
+Les syllabes simples (e, i, li, im, um, ḫa…) prennent alors toute leur importance. Ce sont elles qui ont permis au cunéiforme de noter l'akkadien dès le IIIe millénaire, puis le hittite, l'élamite ou le hourrite."""
 
 [[unit]]
 title = "Le grand canal"

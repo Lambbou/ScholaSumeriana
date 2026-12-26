@@ -16,10 +16,13 @@ mod tracing;
 use eframe::egui;
 
 fn main() -> eframe::Result {
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
+        .expect("icône embarquée");
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Schola Sumeriana")
             .with_app_id("schola-sumeriana")
+            .with_icon(icon)
             .with_inner_size([1240.0, 820.0])
             .with_min_inner_size([1000.0, 680.0]),
         centered: true,

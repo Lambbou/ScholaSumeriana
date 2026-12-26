@@ -33,7 +33,7 @@ lines = [
 id = "brique"
 unit = 3
 title = "La brique d'Ur-Namma"
-kind = "Brique estampée"
+kind = "Brique estampillée"
 source = "CDLI P227400"
 context = "Ur-Namma a fait estampiller des milliers de briques pour le sanctuaire de Nanna, à Ur. Beaucoup de musées en possèdent une : vous saurez désormais la lire."
 full = "Ur-Namma, roi d'Ur, celui qui a construit le temple de Nanna."
@@ -64,7 +64,7 @@ unit = 4
 title = "Le sceau d'un scribe"
 kind = "Légende de sceau"
 source = "CDLI P454361"
-context = "Chaque scribe portait un petit cylindre de pierre gravé à son nom. Déroulé sur l'argile fraîche, il valait signature."
+context = "Beaucoup de scribes possédaient un petit cylindre de pierre gravé à leur nom. Déroulé sur l'argile fraîche, il valait signature."
 full = "Lu-diĝira, scribe, fils de Dada."
 lines = [
   { t = "lu₂-diĝir-ra", fr = "Lu-diĝira,", note = "Ici AN se lit diĝir « dieu » : ce n'est pas un déterminatif." },
@@ -95,7 +95,7 @@ unit = 5
 title = "Un temple pour le Soleil"
 kind = "Inscription royale"
 source = "CDLI P432145"
-context = "Le modèle de toutes les dédicaces d'Ur III : au dieu X, son maître, le roi Y a construit sa maison."
+context = "Le modèle le plus courant des dédicaces d'Ur III : au dieu X, son maître, le roi Y a construit sa maison."
 full = "Pour Utu, son roi, Ur-Namma, l'homme fort, roi d'Ur, roi de Sumer et d'Akkad, a construit son temple."
 lines = [
   { t = "{d}utu", fr = "Pour Utu," },
@@ -132,10 +132,10 @@ title = "La dame sacrée"
 kind = "Inscription royale"
 source = "CDLI P432125"
 context = "Ur-Namma bâtit pour Inanna, la grande déesse d'Uruk."
-full = "Pour Inanna, la dame sacrée et princière, sa dame, Ur-Namma, roi d'Ur, a construit son temple."
+full = "Pour Inanna, Ninkununa, sa dame, Ur-Namma, roi d'Ur, a construit son temple."
 lines = [
   { t = "{d}inanna", fr = "Pour Inanna," },
-  { t = "nin ku₃ nun-na", fr = "la dame sacrée et princière," },
+  { t = "nin ku₃ nun-na", fr = "Ninkununa,", note = "Épithète d'Inanna, à peu près « la dame sacrée et princière ». Certains y voient plutôt « la dame de Kunun », un nom de lieu." },
   { t = "nin-a-ni", fr = "sa dame," },
   { t = "ur-{d}namma", fr = "Ur-Namma," },
   { t = "lugal uri₅{ki}-ma-ke₄", fr = "roi d'Ur," },
@@ -147,9 +147,9 @@ lines = [
 id = "quatre-regions"
 unit = 6
 title = "Roi des quatre régions"
-kind = "Inscription royale"
+kind = "Poids inscrit"
 source = "CDLI P226821"
-context = "Šulgi, fils et successeur d'Ur-Namma, se dit maître du monde entier."
+context = "Un poids au nom de la déesse Ningal. Šulgi, fils et successeur d'Ur-Namma, s'y dit maître du monde entier."
 full = "(Pour) Ningal, sa dame, Šulgi, l'homme fort, roi d'Ur, roi des quatre régions."
 lines = [
   { t = "{d}nin-gal", fr = "(Pour) Ningal," },
@@ -185,7 +185,7 @@ unit = 7
 title = "Le scribe du gouverneur"
 kind = "Légende de sceau"
 source = "CDLI P458555"
-context = "Sous les rois d'Ur, Lagaš est une province dirigée par un ensi₂. Son scribe lui dédie son sceau."
+context = "Sous les rois d'Ur, Lagaš est une province dirigée par un ensi₂. Sur son sceau, ce scribe se présente comme son serviteur."
 full = "Ur-Lamma, gouverneur de Lagaš : Lu-Ninĝirsu, scribe, (est) ton serviteur."
 lines = [
   { t = "ur-{d}lamma", fr = "Ur-Lamma,", note = "Avec le déterminatif divin, KAL se lit lamma." },
@@ -258,14 +258,14 @@ title = "Le mois de Dumuzi"
 kind = "Reçu administratif"
 source = "CDLI P106832"
 context = "Un reçu daté du mois, avec le nom du convoyeur et le lieu."
-full = "6 gur royaux d'orge : Inim-Inanna a reçu. Mois de Dumuzi. Par les soins d'En-u'a, à Pu'us."
+full = "6 gur royaux d'orge : Inim-Inanna a reçu. Mois de Dumuzi. Par les soins d'En-u'a, à Pus."
 lines = [
   { t = "6(aš) še gur lugal", fr = "6 gur royaux d'orge :", note = "Six clous horizontaux : pour les gur de grain, on compte avec AŠ." },
   { t = "inim-{d}inanna", fr = "Inim-Inanna", note = "KA se lit inim, « parole »." },
   { t = "šu ba-ti", fr = "a reçu." },
   { t = "iti {d}dumu-zi", fr = "Mois de Dumuzi." },
   { t = "ĝiri₃ en-u₂-a", fr = "Par les soins d'En-u'a," },
-  { t = "ša₃ pu-us₂{ki}", fr = "à Pu'us", note = "ša₃ « cœur » : à l'intérieur de, à." },
+  { t = "ša₃ pu-us₂{ki}", fr = "à Pus", note = "ša₃ « cœur » : à l'intérieur de, à. pu-us₂ note une seule syllabe, Pus." },
 ]
 
 [[text]]
@@ -294,9 +294,9 @@ title = "L'épouse d'Ur-Namma"
 kind = "Légende de sceau"
 source = "CDLI P432161"
 context = "Le sceau d'un inspecteur au service d'une reine."
-full = "Diritum, épouse d'Ur-Namma, roi d'Ur : Lugal-kuzu, inspecteur, (est) ton serviteur."
+full = "Watartum, épouse d'Ur-Namma, roi d'Ur : Lugal-kuzu, inspecteur, (est) ton serviteur."
 lines = [
-  { t = "diri-tum", fr = "Diritum,", note = "SI + A se lit diri. La finale -tum trahit un nom akkadien féminin." },
+  { t = "diri-tum", fr = "Watartum,", note = "On écrit SI.A-tum. SI + A se lit diri, « en plus » ; l'akkadien dit watrum, au féminin watartum. Le scribe écrit le mot sumérien, et -tum indique qu'il faut lire en akkadien." },
   { t = "dam ur-{d}namma", fr = "épouse d'Ur-Namma," },
   { t = "lugal uri₅{ki}-ma", fr = "roi d'Ur :" },
   { t = "lugal-ku₃-zu!", fr = "Lugal-kuzu," },
