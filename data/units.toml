@@ -1,0 +1,140 @@
+# Chapitres et leçons du parcours.
+
+[[unit]]
+title = "Le ciel et la terre"
+subtitle = "Premiers clous, premiers mots"
+lessons = [["DIŠ", "U", "AŠ"], ["A", "AN", "KI"], ["UD", "MU", "NI"]]
+note_title = "Trois façons de lire un signe"
+note = """Un signe cunéiforme peut jouer trois rôles.
+
+Logogramme : il écrit un mot entier. AN se lit an, « ciel ».
+
+Phonogramme : il ne note qu'un son. NI note la syllabe « ni » dans mu-ni, « son nom ».
+
+Déterminatif : il est muet et classe le mot voisin. Devant un nom divin, AN n'est pas prononcé ; on le transcrit par un petit d en exposant, comme dans {d}utu.
+
+Dans l'application, chaque rôle a sa couleur."""
+
+[[unit]]
+title = "Gens de Sumer"
+subtitle = "Rois, dames et serviteurs"
+lessons = [["LUGAL", "LU₂", "TUR"], ["SAL", "|SAL.TUG₂|", "EN"], ["ŠEŠ", "UR", "|LAGAB×HAL|"]]
+note_title = "« Son, sa » : -a-ni"
+note = """Le possessif se colle après le nom : lugal-a-ni, « son roi ».
+
+Il ne s'emploie que pour un possesseur humain ou divin. Pour les choses et les animaux, le sumérien utilise -bi, que vous verrez plus loin.
+
+La grammaire sumérienne ne distingue pas le masculin du féminin, mais les personnes de tout le reste.
+
+Les indices, comme dans lu₂ ou u₄, ne se prononcent pas. Ils servent aux assyriologues à distinguer des signes différents qui se lisaient de la même façon."""
+
+[[unit]]
+title = "La brique d'Ur"
+subtitle = "Lire une vraie brique de fondation"
+lessons = [["E₂", "KAK", "IN"], ["AB", "MA", "GAL"], ["KAL", "GA", "UŠ"]]
+note_title = "Le génitif caché"
+note = """« Roi d'Ur » se dit lugal urim-ak. La marque du génitif est -ak, mais le -k final ne s'écrit pas.
+
+On obtient uri₅{ki}-ma : le signe MA reprend le m d'Urim et porte le a du génitif. Quand un nom de ville est suivi d'une syllabe en -a, pensez au génitif.
+
+L'ordre des mots est stable : le complément précède le verbe, et le verbe ferme la phrase. lu₂ e₂ {d}nanna in-du₃-a, mot à mot : « l'homme - le temple de Nanna - qu'il a construit »."""
+
+[[unit]]
+title = "Le sceau du scribe"
+subtitle = "Noms, métiers et signatures"
+lessons = [["DUB", "SAR", "RA"], ["DA", "ZU", "|ARAD×KUR|"], ["AMAR", "KA", "IGI"]]
+note_title = "Un signe, plusieurs lectures"
+note = """KA peut se lire ka « bouche », inim « parole », dug₄ « dire » ou gu₃ « voix ». C'est la polyphonie : le contexte tranche.
+
+L'inverse existe aussi : plusieurs signes se lisent « du » ou « gu ». C'est l'homophonie, et la raison d'être des indices.
+
+Certaines écritures sont à l'envers : on trace EN.ZU mais on lit suen, le dieu-lune.
+
+Le modèle d'un sceau est toujours le même : nom, métier, dumu + nom du père. S'il s'adresse à un supérieur, il finit par arad₂-zu, « ton serviteur »."""
+
+[[unit]]
+title = "La dédicace"
+subtitle = "Le verbe et ses préfixes"
+lessons = [["NA", "RU", "TI"], ["NAM", "LA", "EŠ₂"], ["GI", "URI", "KID"], ["BA", "BI", "TA"]]
+note_title = "Démonter mu-na-du₃"
+note = """Le verbe sumérien est une chaîne. Dans mu-na-du₃ :
+
+mu- ouvre la forme conjuguée (son rôle exact est discuté) ;
+-na- signifie « pour lui, pour elle » ;
+du₃ est la base, « construire ».
+
+Celui qui agit porte l'ergatif -e. Après un génitif en -ak, la rencontre des deux donne -ak-e, écrit -ke₄ : lugal … ki-uri-ke₄.
+
+D'autres petites marques suivent les noms : -še₃ « vers, pour », -ta « depuis », -da « avec », -ra « à »."""
+
+[[unit]]
+title = "Dieux et déesses"
+subtitle = "Le panthéon et le monde"
+lessons = [["MUŠ₃", "KU₃", "NUN"], ["DUN", "LAL", "|GA₂×AN|"], ["UB", "LIMMU₂", "|EZEN×BAD|"]]
+note_title = "Rois et dieux"
+note = """Ur-Namma écrit son nom sans signe divin : ur-{d}namma, le d appartient à la déesse Namma. Son fils, lui, finit par écrire {d}šul-gi : au cours de son règne, Šulgi se fait reconnaître comme dieu, et ses successeurs l'imitent.
+
+La titulature grandit avec l'ambition :
+lugal uri₅{ki}-ma, « roi d'Ur » ;
+lugal ki-en-gi ki-uri, « roi de Sumer et d'Akkad » ;
+lugal an ub-da limmu₂-ba, « roi des quatre régions »."""
+
+[[unit]]
+title = "Au pays de Lagaš"
+subtitle = "Gouverneurs, héros et villes"
+lessons = [["PA", "TE", "SI"], ["SAG", "GIR₂", "SU"], ["NU₁₁", "BUR", "DE₂"]]
+note_title = "Les écritures « diri »"
+note = """Parfois, un groupe de signes se lit d'une façon que rien ne laisse deviner. PA.TE.SI se lit ensi₂, « gouverneur » ; NU₁₁.BUR.LA se lit lagaš.
+
+On les appelle écritures « diri », d'après une liste lexicale antique qui s'ouvre sur SI.A, lu diri.
+
+Il faut les apprendre d'un bloc, comme les scribes. Vous en connaissez déjà : ŠEŠ.KI nanna, EN.ZU suen, ŠEŠ.AB uri₅."""
+
+[[unit]]
+title = "Champs et troupeaux"
+subtitle = "Entrer dans la comptabilité"
+lessons = [["ŠE", "LU", "GUD"], ["GUR", "ŠA₃", "ŠU"], ["ME", "NE", "NU"], ["HU", "RI", "MAŠ"]]
+note_title = "Compter comme à Ur"
+note = """Le système est sexagésimal. Le crochet U vaut 10, le clou vertical DIŠ vaut 1, et le même clou placé en tête vaut 60.
+
+Les mesures de grain ont leurs propres signes : on y compte les gur avec le clou horizontal AŠ.
+
+Le reçu type tient en quatre temps :
+la marchandise et sa quantité ;
+ki X-ta, « de la part de X » ;
+Y šu ba-ti, « Y a reçu » ;
+la date."""
+
+[[unit]]
+title = "Le temps des reçus"
+subtitle = "Mois, années et responsables"
+lessons = [["|UD×(U.U.U)|", "ZI", "U₂"], ["GIR₃", "BU", "GIŠ"], ["GAR", "KU", "DU"]]
+note_title = "Dater une tablette"
+note = """Une date complète donne le jour, le mois, puis l'année.
+
+Le mois est introduit par iti, suivi de son nom. Chaque ville avait son propre calendrier : un même mois change de nom d'Ur à Umma ou à Ĝirsu.
+
+L'année est introduite par mu, suivi d'un événement : une guerre, un temple, l'intronisation d'une prêtresse. mu ḫu-ḫu-nu-ri{ki} ḫul, « année où Ḫuḫnuri fut détruite ». Des listes de noms d'années nous permettent de les remettre en ordre."""
+
+[[unit]]
+title = "Sons et syllabes"
+subtitle = "Épouses, montagnes, noms akkadiens"
+lessons = [["DAM", "KUR", "TUM"], ["E", "I", "LI"], ["IM", "UM", "HA"]]
+note_title = "Quand l'akkadien s'invite"
+note = """À la cour d'Ur, sumérien et akkadien se côtoient. Pour écrire un nom akkadien, qui n'a pas de logogramme sumérien, le scribe l'épelle avec des phonogrammes : di-ri-tum, ou ici diri-tum.
+
+Les syllabes simples (e, i, li, im, um, ḫa…) prennent alors toute leur importance. Ce sont elles qui permettront au cunéiforme de noter l'akkadien, puis le hittite, l'élamite ou le hourrite."""
+
+[[unit]]
+title = "Le grand canal"
+subtitle = "Votre chef-d'œuvre de scribe"
+lessons = [["GU₂", "SUR", "|HI×BAD|"], ["AL", "KUN", "BAL", "BAR"], ["DI", "ŠA₆", "GAN"]]
+note_title = "Lorsque… : u₄ … -a"
+note = """Les longues inscriptions enchaînent les propositions. Une temporelle s'ouvre par u₄, « jour », et se ferme par le suffixe -a sur le verbe :
+
+u₄ e₂ {d}en-lil₂-la₂ in-du₃-a
+« le jour où il eut construit le temple d'Enlil »
+
+Pour ne pas se perdre, il faut repérer les verbes : chacun d'eux clôt une proposition.
+
+Après ce chapitre, vous aurez rencontré plus de cent signes, assez pour aborder un manuel comme celui de J. L. Hayes et déchiffrer vous-même bien des briques et des sceaux de musée."""

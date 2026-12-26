@@ -1,0 +1,23 @@
+[package]
+name = "schola-sumeriana"
+version = "0.1.0"
+edition = "2024"
+description = "Apprendre à lire et à tracer le cunéiforme sumérien"
+license = "MIT"
+readme = "README.md"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "glow", "wayland", "x11"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+directories = "6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 2
