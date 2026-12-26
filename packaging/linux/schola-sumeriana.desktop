@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Schola Sumeriana
+GenericName=Apprentissage du cunéiforme
+Comment=Apprendre à lire et à tracer le cunéiforme sumérien
+Exec=schola-sumeriana
+Icon=schola-sumeriana
+Terminal=false
+Categories=Education;Languages;
+Keywords=sumérien;cunéiforme;Mésopotamie;
+StartupWMClass=schola-sumeriana

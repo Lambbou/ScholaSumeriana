@@ -1,0 +1,886 @@
+# Les 106 signes du parcours, dans l'ordre d'apprentissage.
+#   id    : nom du signe dans l'Oracc Sign List (OSL)
+#   name  : nom affiché
+#   main  : lecture demandée en premier (à défaut, la première des logs)
+#   logs  : valeurs logographiques [lecture, sens]
+#   phons : valeurs phonétiques (syllabiques) et morphèmes grammaticaux
+#   det   : emploi comme déterminatif (facultatif)
+#   story : origine du signe et moyen de le retenir
+#   similar : signes que l'on confond facilement
+
+# ───────────── Chapitre 1 ─────────────
+[[sign]]
+id = "DIŠ"
+name = "DIŠ"
+logs = [["diš", "un, 1"]]
+phons = ["diš"]
+story = "Un seul clou vertical : l'unité. Le scribe pose la tête du calame en haut, puis laisse filer la pointe vers le bas. Dans la numération sexagésimale, le même clou peut aussi valoir 60."
+similar = ["AŠ", "U"]
+
+[[sign]]
+id = "U"
+name = "U"
+logs = [["u", "dix, 10"]]
+phons = ["u"]
+story = "On n'enfonce que le coin du calame : c'est le « crochet », que les assyriologues appellent Winkelhaken. Il note le nombre 10."
+similar = ["DIŠ", "AŠ"]
+
+[[sign]]
+id = "AŠ"
+name = "AŠ"
+logs = [["aš", "un, 1 (mesures de grain, surfaces)"], ["dili", "seul, unique"]]
+phons = ["aš"]
+story = "Un clou horizontal : une autre façon d'écrire « un », employée notamment pour compter les mesures de grain."
+similar = ["DIŠ", "U"]
+
+[[sign]]
+id = "A"
+name = "A"
+logs = [["a", "eau"], ["a", "semence, père"]]
+phons = ["a"]
+story = "À l'origine, deux lignes ondulées : l'eau qui court. C'est aussi la voyelle « a », l'un des signes les plus fréquents de tous les textes."
+similar = ["HA", "DIŠ"]
+
+[[sign]]
+id = "AN"
+name = "AN"
+logs = [["an", "ciel ; le dieu An"], ["diĝir", "dieu, divinité"]]
+phons = ["an"]
+det = ["d", "se place devant les noms de divinités"]
+story = "Une étoile. Elle désigne le ciel (an), puis ceux qui l'habitent : les dieux (diĝir). Muet devant un nom divin, le signe prévient le lecteur ; on le transcrit alors par un petit d en exposant."
+similar = ["MAŠ", "NU"]
+
+[[sign]]
+id = "KI"
+name = "KI"
+logs = [["ki", "terre, sol, lieu"]]
+phons = ["ki"]
+det = ["ki", "se place après les noms de lieux"]
+story = "Le pendant du ciel : la terre, le lieu. Placé après un nom, il signale une ville ou un pays, par exemple Ur, Lagaš ou Eridu."
+similar = ["DI", "NA", "ŠA₃"]
+
+[[sign]]
+id = "UD"
+name = "UD"
+logs = [["u₄", "jour, temps"], ["utu", "soleil ; le dieu Utu"], ["babbar", "blanc, brillant"]]
+phons = ["ud", "tam"]
+story = "Le soleil qui se lève à l'horizon. Un seul dessin pour des idées parentes : le soleil, le jour, la blancheur éclatante."
+similar = ["|UD×(U.U.U)|", "ŠA₃"]
+
+[[sign]]
+id = "MU"
+name = "MU"
+logs = [["mu", "nom ; année"], ["muḫaldim", "cuisinier"]]
+phons = ["mu", "ĝu₁₀"]
+story = "« Nom », mais aussi « année », car chaque année recevait un nom, tiré d'un événement marquant. Comme phonogramme, c'est le préfixe verbal mu- et le possessif -ĝu₁₀, « mon »."
+similar = ["ŠE", "ZI"]
+
+[[sign]]
+id = "NI"
+name = "NI"
+main = "ni"
+logs = [["i₃", "huile, graisse"]]
+phons = ["ni", "i₃", "li₂"]
+story = "Une jarre à huile. On le rencontre surtout comme phonogramme : -a-ni signifie « son, sa » lorsque le possesseur est une personne ou un dieu."
+similar = ["KAK", "IN"]
+
+# ───────────── Chapitre 2 ─────────────
+[[sign]]
+id = "LUGAL"
+name = "LUGAL"
+logs = [["lugal", "roi ; maître"]]
+phons = []
+story = "Deux signes soudés : GAL « grand » et LU₂ « homme ». Le roi est littéralement le « grand homme »."
+similar = ["LU₂", "GAL"]
+
+[[sign]]
+id = "LU₂"
+name = "LU₂"
+logs = [["lu₂", "homme, personne ; celui qui"]]
+phons = []
+story = "La silhouette d'un être humain, couchée sur le côté comme beaucoup de signes après la rotation de l'écriture. Il introduit aussi les relatives : « celui qui… »."
+similar = ["LUGAL", "IN"]
+
+[[sign]]
+id = "TUR"
+name = "TUR (DUMU)"
+logs = [["dumu", "enfant, fils, fille"], ["tur", "petit"], ["banda₃", "jeune, cadet"]]
+phons = []
+story = "L'enfant et l'idée de petitesse partagent un seul signe. Sur les sceaux, dumu introduit la filiation : « untel, fils d'untel »."
+similar = ["I", "ŠEŠ"]
+
+[[sign]]
+id = "SAL"
+name = "MUNUS (SAL)"
+logs = [["munus", "femme"]]
+phons = ["sal"]
+story = "Le triangle féminin, schématisé en quelques clous. Il entre dans la composition de nombreux signes désignant des femmes."
+similar = ["|SAL.TUG₂|", "NI"]
+
+[[sign]]
+id = "|SAL.TUG₂|"
+name = "NIN"
+logs = [["nin", "dame, maîtresse, reine"]]
+phons = []
+story = "MUNUS « femme » suivi d'une étoffe : la dame, la souveraine. Le mot ouvre le nom d'innombrables divinités : des déesses, comme Ningal ou Ninlil, mais aussi des dieux, comme Ninĝirsu, « le seigneur de Ĝirsu »."
+similar = ["SAL", "DAM"]
+
+[[sign]]
+id = "EN"
+name = "EN"
+logs = [["en", "seigneur ; grand prêtre, grande prêtresse"]]
+phons = ["en"]
+story = "Le titre en désigne un seigneur ou le plus haut dignitaire d'un culte. On le retrouve dans les noms d'Enlil et d'Enki."
+similar = ["|SAL.TUG₂|", "BAR"]
+
+[[sign]]
+id = "ŠEŠ"
+name = "ŠEŠ"
+logs = [["šeš", "frère"]]
+phons = ["šeš"]
+story = "« Frère ». Combiné à KI, il écrit le nom du dieu-lune Nanna ; combiné à AB, celui de sa ville, Ur."
+similar = ["TUR", "UR"]
+
+[[sign]]
+id = "UR"
+name = "UR"
+logs = [["ur", "chien ; homme, serviteur (dans les noms)"]]
+phons = ["ur"]
+story = "Une tête de chien à l'origine. Dans les noms de personnes, ur- exprime l'appartenance : Ur-Namma, c'est « celui de (la déesse) Namma »."
+similar = ["MA", "KU"]
+
+[[sign]]
+id = "|LAGAB×HAL|"
+name = "ENGUR"
+logs = [["engur", "eaux souterraines, abîme"], ["namma", "la déesse Namma"]]
+phons = []
+story = "Un enclos qui renferme les eaux profondes. Précédé du déterminatif divin, il se lit Namma, la déesse des eaux primordiales. Précédé de A « eau », il se lit i₇, « cours d'eau, canal »."
+similar = ["LU", "KU"]
+
+# ───────────── Chapitre 3 ─────────────
+[[sign]]
+id = "E₂"
+name = "E₂"
+logs = [["e₂", "maison, temple"]]
+phons = []
+story = "La maison, et par excellence celle du dieu : le temple. Presque toutes les inscriptions de fondation le contiennent."
+similar = ["KID", "GA"]
+
+[[sign]]
+id = "KAK"
+name = "KAK (DU₃)"
+logs = [["du₃", "construire, bâtir"], ["gag", "piquet, clou"]]
+phons = []
+story = "Un piquet à tête triangulaire, comme les clous de fondation enfouis sous les temples. Le même signe écrit aussi « bâtir », du₃ : le lien est facile à retenir."
+similar = ["NI", "IN"]
+
+[[sign]]
+id = "IN"
+name = "IN"
+logs = []
+phons = ["in"]
+story = "Presque toujours un phonogramme. Il note très souvent le préfixe verbal in-, celui d'un « il a… » : in-du₃ « il a construit »."
+similar = ["NI", "SAR", "LU₂"]
+
+[[sign]]
+id = "AB"
+name = "AB"
+main = "ab"
+logs = [["ab", "mer (dans a-ab-ba)"], ["eš₃", "sanctuaire"]]
+phons = ["ab"]
+story = "L'image archaïque d'un sanctuaire. Dans ŠEŠ.AB, il écrit le nom de la ville d'Ur (uri₅)."
+similar = ["DUB", "UM"]
+
+[[sign]]
+id = "MA"
+name = "MA"
+main = "ma"
+logs = [["peš₃", "figuier, figue"]]
+phons = ["ma"]
+story = "On le lit surtout « ma ». Dans uri₅-ma, il répète la consonne finale du nom ancien d'Ur, Urim, avant la marque du génitif."
+similar = ["KU", "UR", "BA"]
+
+[[sign]]
+id = "GAL"
+name = "GAL"
+logs = [["gal", "grand"]]
+phons = ["gal"]
+story = "« Grand ». L'adjectif suit le nom : e₂-gal, « la grande maison », c'est le palais. e₂-gal est passé en akkadien (ekallum), puis dans d'autres langues sémitiques."
+similar = ["LUGAL", "TA"]
+
+[[sign]]
+id = "KAL"
+name = "KAL"
+logs = [["kala", "fort, puissant"], ["lamma", "divinité protectrice"], ["kal", "précieux"]]
+phons = ["kal"]
+story = "La force. Il figure dans la titulature royale : nita kala-ga, « l'homme fort ». Avec le déterminatif divin, c'est la déesse protectrice Lamma."
+similar = ["E₂", "UŠ"]
+
+[[sign]]
+id = "GA"
+name = "GA"
+logs = [["ga", "lait"]]
+phons = ["ga"]
+story = "Un pot à lait. Comme phonogramme, il prolonge les mots terminés par -g : kala(g) + a s'écrit kala-ga."
+similar = ["E₂", "BI"]
+
+[[sign]]
+id = "UŠ"
+name = "UŠ (NITA)"
+logs = [["nita", "homme, mâle"], ["us₂", "suivre, être adjacent"]]
+phons = ["uš"]
+story = "Le signe du masculin. Il ouvre l'un des titres favoris des rois d'Ur : nita kala-ga, « l'homme fort »."
+similar = ["KAL", "DU"]
+
+# ───────────── Chapitre 4 ─────────────
+[[sign]]
+id = "DUB"
+name = "DUB"
+logs = [["dub", "tablette"], ["kišib₃", "sceau, document scellé"]]
+phons = ["dub"]
+story = "La tablette d'argile elle-même. Le scribe, dub-sar, est « celui qui écrit des tablettes »."
+similar = ["UM", "AB"]
+
+[[sign]]
+id = "SAR"
+name = "SAR"
+logs = [["sar", "écrire"], ["kiri₆", "verger, jardin"], ["mu₂", "pousser, croître"]]
+phons = ["sar"]
+det = ["sar", "se place après les noms de légumes et de plantes potagères"]
+story = "Des plantes qui poussent dans un carré de terre. Le signe veut dire aussi « écrire », sans doute parce que les deux mots se ressemblaient. Pour le retenir : les clous s'alignent sur la tablette comme les pousses au jardin."
+similar = ["IN", "ŠE"]
+
+[[sign]]
+id = "RA"
+name = "RA"
+logs = [["ra", "frapper"]]
+phons = ["ra"]
+story = "Surtout phonogramme. C'est la marque du datif, -ra : « pour, à (quelqu'un) »."
+similar = ["DA", "TA"]
+
+[[sign]]
+id = "DA"
+name = "DA"
+logs = [["da", "côté"]]
+phons = ["da"]
+story = "Le côté, d'où le suffixe -da, « avec, aux côtés de ». Deux fois de suite, il forme un nom très courant : Dada."
+similar = ["RA", "ŠU"]
+
+[[sign]]
+id = "ZU"
+name = "ZU"
+logs = [["zu", "savoir, connaître"]]
+phons = ["zu", "su₂"]
+story = "« Savoir ». Comme suffixe, -zu veut dire « ton, ta ». Dans EN.ZU, il écrit le nom de Suen, le dieu-lune : on écrit en-zu, mais on lit suen."
+similar = ["SU", "BA"]
+
+[[sign]]
+id = "|ARAD×KUR|"
+name = "ARAD₂"
+logs = [["arad₂", "serviteur, esclave"]]
+phons = []
+story = "Le signe de l'homme dans lequel est inscrit KUR, « montagne, pays étranger ». Il clôt les sceaux des fonctionnaires : arad₂-zu, « (est) ton serviteur »."
+similar = ["UŠ", "TA"]
+
+[[sign]]
+id = "AMAR"
+name = "AMAR"
+logs = [["amar", "veau, petit d'un animal"]]
+phons = ["mar₂", "zur"]
+story = "Le veau. On le lit dans le nom du roi Amar-Suena, « le jeune taureau de Suen »."
+similar = ["GUD", "MU"]
+
+[[sign]]
+id = "KA"
+name = "KA"
+logs = [["ka", "bouche"], ["inim", "parole, mot"], ["dug₄", "dire, parler"], ["gu₃", "voix"]]
+phons = ["ka"]
+story = "Une tête dont la bouche est marquée de hachures. Tout ce qui sort de la bouche s'écrit avec elle : la voix, la parole, le verbe « dire »."
+similar = ["SAG", "DUB"]
+
+[[sign]]
+id = "IGI"
+name = "IGI"
+logs = [["igi", "œil ; face, devant"]]
+phons = ["igi", "lim"]
+story = "Un œil. Par extension, ce qui est devant les yeux. Dans les textes comptables, igi introduit aussi les fractions."
+similar = ["UD", "ME"]
+
+# ───────────── Chapitre 5 ─────────────
+[[sign]]
+id = "NA"
+name = "NA"
+logs = []
+phons = ["na"]
+story = "Un phonogramme omniprésent. Dans le verbe, -na- renvoie au bénéficiaire : mu-na-du₃, « il a construit pour lui »."
+similar = ["KI", "BA"]
+
+[[sign]]
+id = "RU"
+name = "RU"
+logs = [["ru", "offrir, vouer (dans a … ru)"], ["illar", "bâton de jet"]]
+phons = ["ru"]
+story = "L'expression a … ru signifie « vouer, consacrer ». On la lit à la fin des objets offerts aux dieux : a mu-na-ru, « il (le) lui a voué »."
+similar = ["DU", "RI"]
+
+[[sign]]
+id = "TI"
+name = "TI"
+logs = [["ti", "vie, vivre ; flèche ; dans šu … ti : recevoir"]]
+phons = ["ti"]
+story = "Une flèche, ti. Comme « vie » se disait presque de la même façon, la flèche a servi à l'écrire : c'est l'exemple classique du rébus à l'origine des phonogrammes."
+similar = ["BAL", "AN"]
+
+[[sign]]
+id = "NAM"
+name = "NAM"
+logs = [["nam", "destin ; sert à former des noms abstraits"], ["sim", "hirondelle"]]
+phons = ["nam"]
+story = "Un oiseau, l'hirondelle. Placé devant un mot, nam- forme un abstrait : lugal « roi » donne nam-lugal, « royauté »."
+similar = ["HU", "RI"]
+
+[[sign]]
+id = "LA"
+name = "LA"
+main = "la"
+logs = [["šika", "tesson"]]
+phons = ["la"]
+story = "Un tesson de poterie, mais presque toujours un phonogramme. Dans nam-ti-la, il révèle le -l caché de til₃, « vivre »."
+similar = ["DA", "ŠU"]
+
+[[sign]]
+id = "EŠ₂"
+name = "ŠE₃ (EŠ₂)"
+main = "še₃"
+logs = [["eše₂", "corde"]]
+phons = ["še₃"]
+story = "Une corde. On le lit surtout -še₃, la marque du but et de la direction : « vers, pour »."
+similar = ["TA", "KU"]
+
+[[sign]]
+id = "GI"
+name = "GI"
+logs = [["gi", "roseau"], ["gi", "établir solidement"]]
+phons = ["gi"]
+story = "Le roseau : celui des marais du Sud, dont on tressait les nattes, dont on bâtissait les maisons et dans lequel on taillait les calames."
+similar = ["NAM", "ZI"]
+
+[[sign]]
+id = "URI"
+name = "URI"
+logs = [["uri", "Akkad (le pays du Nord)"]]
+phons = []
+story = "Dans l'expression ki-uri, il désigne Akkad, la moitié nord du pays. Le titre complet unit Sumer et Akkad : lugal ki-en-gi ki-uri."
+similar = ["GAL", "BUR"]
+
+[[sign]]
+id = "KID"
+name = "KID"
+logs = [["lil₂", "vent, souffle"], ["kid", "natte de roseau"]]
+phons = ["ke₄"]
+story = "Un signe à deux grands emplois : lil₂ « souffle », dans le nom d'Enlil, et la finale -ke₄, qui fusionne le génitif -ak et l'ergatif -e."
+similar = ["E₂", "U₂"]
+
+[[sign]]
+id = "BA"
+name = "BA"
+logs = [["ba", "distribuer, allouer"]]
+phons = ["ba"]
+story = "« Distribuer » des rations. Comme préfixe verbal, ba- figure dans la formule des reçus : šu ba-ti, « il a reçu »."
+similar = ["ZU", "MA", "SU"]
+
+[[sign]]
+id = "BI"
+name = "BI"
+main = "bi"
+logs = [["kaš", "bière"]]
+phons = ["bi"]
+story = "Une jarre à bière. Comme suffixe, -bi veut dire « son, sa » quand le possesseur n'est pas une personne : mu-bi, « son nom » (celui d'un canal, par exemple)."
+similar = ["GA", "NI"]
+
+[[sign]]
+id = "TA"
+name = "TA"
+logs = []
+phons = ["ta"]
+story = "La marque de l'origine, -ta : « depuis, hors de, au moyen de ». Dans les reçus, ki PN-ta veut dire « de la part d'untel »."
+similar = ["RA", "ŠA₃", "GAL"]
+
+# ───────────── Chapitre 6 ─────────────
+[[sign]]
+id = "MUŠ₃"
+name = "INANNA (MUŠ₃)"
+logs = [["inanna", "la déesse Inanna"]]
+phons = []
+story = "L'emblème de la déesse de l'amour et de la guerre : une hampe de roseaux à boucle, comme celles qui flanquaient la porte de son sanctuaire à Uruk."
+similar = ["RI", "HU"]
+
+[[sign]]
+id = "KU₃"
+name = "KU₃"
+logs = [["ku₃", "pur, sacré ; métal précieux, argent"]]
+phons = []
+story = "Ce qui est pur, sacré, brillant. Avec babbar « blanc », il écrit le nom de l'argent : ku₃-babbar, le « métal précieux blanc »."
+similar = ["GI", "ZU"]
+
+[[sign]]
+id = "NUN"
+name = "NUN"
+logs = [["nun", "prince, noble"], ["eridu", "la ville d'Eridu"]]
+phons = ["nun"]
+story = "Le prince. Suivi de KI, il se lit Eridu, la ville du dieu Enki, tenue pour la plus ancienne de toutes."
+similar = ["U₂", "MU"]
+
+[[sign]]
+id = "DUN"
+name = "ŠUL (DUN)"
+logs = [["šul", "jeune homme vigoureux"]]
+phons = ["šul"]
+story = "Le jeune héros. On le trouve dans le nom du roi Šulgi, fils d'Ur-Namma, qui régna quarante-huit ans."
+similar = ["DE₂", "BI"]
+
+[[sign]]
+id = "LAL"
+name = "LAL (LA₂)"
+logs = [["la₂", "suspendre, peser ; attacher"]]
+phons = ["la₂"]
+story = "« Suspendre », donc « peser » : on suspend les plateaux de la balance. Dans {d}en-lil₂-la₂, il amène le génitif : « d'Enlil »."
+similar = ["ME", "BAR"]
+
+[[sign]]
+id = "|GA₂×AN|"
+name = "AMA"
+logs = [["ama", "mère"]]
+phons = []
+story = "Une étoile (AN) abritée dans un coffre. Le signe désigne la mère, humaine ou divine."
+similar = ["E₂", "|LAGAB×HAL|"]
+
+[[sign]]
+id = "UB"
+name = "UB"
+logs = [["ub", "coin, angle, région"]]
+phons = ["ub"]
+story = "L'angle. Les « quatre coins du monde », an ub-da limmu₂-ba, forment un titre à visée universelle porté par les rois d'Ur."
+similar = ["TE", "|HI×BAD|"]
+
+[[sign]]
+id = "LIMMU₂"
+name = "LIMMU₂"
+logs = [["limmu₂", "quatre, 4"]]
+phons = []
+story = "Quatre clous pour le nombre quatre. Le signe est resté celui des « quatre régions »."
+similar = ["I", "TUR"]
+
+[[sign]]
+id = "|EZEN×BAD|"
+name = "BAD₃"
+logs = [["bad₃", "muraille, rempart"]]
+phons = []
+story = "Un enclos qui renferme un autre signe : le rempart. Ur-Namma se vante d'avoir bâti celui de sa capitale, bad₃ uri₅{ki}-ma."
+similar = ["AB", "|GA₂×AN|"]
+
+# ───────────── Chapitre 7 ─────────────
+[[sign]]
+id = "PA"
+name = "PA"
+logs = [["ĝidru", "sceptre, bâton"], ["ugula", "chef, contremaître"]]
+phons = ["pa"]
+story = "Une branche, un bâton : celui du chef. Il ouvre l'écriture de deux titres, ensi₂ « gouverneur » et sipa « berger »."
+similar = ["GIŠ", "MAŠ", "NU"]
+
+[[sign]]
+id = "TE"
+name = "TE"
+logs = [["temen", "fondation, dépôt de fondation"], ["teĝ₃", "approcher"]]
+phons = ["te"]
+story = "« Approcher », ou la fondation d'un édifice. C'est aussi la deuxième pièce du titre ensi₂ (PA.TE.SI)."
+similar = ["UB", "KI"]
+
+[[sign]]
+id = "SI"
+name = "SI"
+logs = [["si", "corne"]]
+phons = ["si"]
+story = "Une corne. Suivi de A, il se lit diri, « en plus, dépasser », le mot qui a donné leur nom aux compositions « diri »."
+similar = ["MA", "SU"]
+
+[[sign]]
+id = "SAG"
+name = "SAĜ"
+logs = [["saĝ", "tête ; premier"]]
+phons = ["sag"]
+story = "Une tête, la même que KA mais sans les hachures de la bouche. ur-saĝ, « héros », est l'épithète constante de Ninĝirsu."
+similar = ["KA", "DUB"]
+
+[[sign]]
+id = "GIR₂"
+name = "ĜIR₂"
+logs = [["ĝiri₂", "couteau, poignard"]]
+phons = ["ĝir₂"]
+story = "Une lame. Il écrit le début de Ĝirsu, la ville sacrée du dieu Ninĝirsu, « le seigneur de Ĝirsu »."
+similar = ["KAK", "NI"]
+
+[[sign]]
+id = "SU"
+name = "SU"
+logs = [["su", "corps, chair"], ["kuš", "peau, cuir"]]
+phons = ["su"]
+det = ["kuš", "se place devant les objets en cuir"]
+story = "Une peau tendue. Attention à ne pas le confondre avec ZU, qui a un clou horizontal de moins."
+similar = ["ZU", "BA"]
+
+[[sign]]
+id = "NU₁₁"
+name = "NU₁₁"
+logs = []
+phons = ["nu₁₁"]
+story = "Un signe rare, à reconnaître surtout pour une raison : il ouvre l'écriture de Lagaš, NU₁₁.BUR.LA{ki}."
+similar = ["DE₂", "NA"]
+
+[[sign]]
+id = "BUR"
+name = "BUR"
+logs = [["bur", "vase de pierre"]]
+phons = ["bur"]
+story = "Un vase de pierre, objet précieux que l'on vouait aux dieux. C'est la deuxième pièce du nom de Lagaš."
+similar = ["URI", "GAL"]
+
+[[sign]]
+id = "DE₂"
+name = "DE₂"
+logs = [["de₂", "verser ; (avec gu₃) appeler"]]
+phons = []
+story = "« Verser ». Avec gu₃ « voix », il devient « appeler » : gu₃-de₂-a, Gudea, le prince de Lagaš, c'est « l'appelé »."
+similar = ["UM", "DUN"]
+
+# ───────────── Chapitre 8 ─────────────
+[[sign]]
+id = "ŠE"
+name = "ŠE"
+logs = [["še", "orge, grain"], ["niga", "engraissé (au grain)"]]
+phons = ["še"]
+story = "Un épi d'orge. L'orge nourrissait la population et servait à payer les salaires : c'est l'un des mots les plus écrits de Sumer."
+similar = ["MU", "ZI", "LI"]
+
+[[sign]]
+id = "LU"
+name = "LU (UDU)"
+logs = [["udu", "mouton"], ["lu", "être nombreux, abonder"]]
+phons = ["lu"]
+story = "Le mouton. Aux origines, le signe était une croix dans un cercle ; les clous en ont fait un carré."
+similar = ["KU", "|LAGAB×HAL|"]
+
+[[sign]]
+id = "GUD"
+name = "GU₄"
+logs = [["gu₄", "bœuf, taureau"]]
+phons = []
+story = "Une tête de bœuf vue de face, couchée sur le côté : on devine encore les deux cornes."
+similar = ["AMAR", "BI"]
+
+[[sign]]
+id = "GUR"
+name = "GUR"
+logs = [["gur", "gur, mesure de capacité (300 sila₃, environ 300 litres)"]]
+phons = ["gur"]
+story = "La grande unité de compte du grain. À l'époque d'Ur III, un gur vaut 300 sila₃."
+similar = ["MA", "PA"]
+
+[[sign]]
+id = "ŠA₃"
+name = "ŠA₃"
+logs = [["ša₃", "cœur, ventre ; intérieur"]]
+phons = []
+story = "Le cœur, siège des pensées, et par extension l'intérieur : ša₃ suivi d'un nom de lieu veut dire « dans »."
+similar = ["KI", "TA", "DI"]
+
+[[sign]]
+id = "ŠU"
+name = "ŠU"
+logs = [["šu", "main"]]
+phons = ["šu"]
+story = "Une main, dont les clous horizontaux sont les doigts. šu ba-ti, littéralement « il a approché la main », veut dire « il a reçu »."
+similar = ["DA", "LA"]
+
+[[sign]]
+id = "ME"
+name = "ME"
+logs = [["me", "les « me », pouvoirs et normes divins"], ["me", "être"]]
+phons = ["me"]
+story = "Deux clous seulement, pour l'une des notions les plus profondes de la pensée sumérienne : les me, principes qui règlent le monde civilisé."
+similar = ["LAL", "BAR", "MAŠ"]
+
+[[sign]]
+id = "NE"
+name = "NE"
+main = "ne"
+logs = [["izi", "feu"], ["bil", "brûler"]]
+phons = ["ne", "bi₂", "lam₂"]
+story = "Un brasier. On le rencontre surtout comme phonogramme, par exemple dans le préfixe verbal bi₂-."
+similar = ["GI", "BI"]
+
+[[sign]]
+id = "NU"
+name = "NU"
+logs = [["nu", "ne … pas, sans"]]
+phons = ["nu"]
+story = "La négation, tracée de trois clous. Un trait de travers barre le signe : retenez-le comme un « non »."
+similar = ["PA", "HU"]
+
+[[sign]]
+id = "HU"
+name = "ḪU (MUŠEN)"
+logs = [["mušen", "oiseau"]]
+phons = ["ḫu"]
+det = ["mušen", "se place après les noms d'oiseaux"]
+story = "Un oiseau. Il se lit mušen, ou « ḫu » comme phonogramme ; après un nom, il classe l'animal parmi les oiseaux."
+similar = ["RI", "NAM", "NU"]
+
+[[sign]]
+id = "RI"
+name = "RI"
+main = "ri"
+logs = [["dal", "voler, s'envoler"]]
+phons = ["ri", "re"]
+story = "Très proche de ḪU, l'oiseau, avec un clou vertical de plus : l'oiseau s'envole, dal."
+similar = ["HU", "MUŠ₃", "NAM"]
+
+[[sign]]
+id = "MAŠ"
+name = "MAŠ"
+logs = [["maš", "moitié ; intérêt d'un prêt"]]
+phons = ["maš"]
+story = "Une croix de deux clous : une chose partagée en deux. Le mot désigne aussi l'intérêt que rapporte un prêt."
+similar = ["BAR", "AN", "PA"]
+
+# ───────────── Chapitre 9 ─────────────
+[[sign]]
+id = "|UD×(U.U.U)|"
+name = "ITI"
+logs = [["iti", "mois"]]
+phons = []
+story = "Un signe parfaitement logique : UD « jour », et dedans trois fois U « dix ». Trente jours font un mois."
+similar = ["UD", "ŠA₃"]
+
+[[sign]]
+id = "ZI"
+name = "ZI"
+logs = [["zi", "souffle, vie ; juste, fidèle"]]
+phons = ["zi"]
+story = "Le souffle vital, et ce qui est droit, légitime. On le lit dans le nom du dieu Dumuzi, « le fils fidèle »."
+similar = ["GI", "MU", "ŠE"]
+
+[[sign]]
+id = "U₂"
+name = "U₂"
+logs = [["u₂", "herbe, plante"]]
+phons = ["u₂"]
+det = ["u₂", "se place devant les noms de plantes"]
+story = "L'herbe qui pousse en touffe. Il sert aussi de déterminatif pour les plantes et de phonogramme « u »."
+similar = ["KID", "NUN"]
+
+[[sign]]
+id = "GIR₃"
+name = "ĜIR₃"
+logs = [["ĝiri₃", "pied, chemin ; par l'intermédiaire de"]]
+phons = []
+story = "Le pied, le chemin. Dans les textes administratifs, ĝiri₃ suivi d'un nom indique le responsable du transport : « par les soins de »."
+similar = ["LUGAL", "DU"]
+
+[[sign]]
+id = "BU"
+name = "BU"
+main = "bu"
+logs = [["gid₂", "long ; tirer"]]
+phons = ["bu", "pu"]
+story = "Une forme étirée, comme son sens : « long, tirer ». Le plus souvent, on le lit simplement « bu »."
+similar = ["TE", "SAL"]
+
+[[sign]]
+id = "GIŠ"
+name = "ĜEŠ"
+logs = [["ĝeš", "bois, arbre"]]
+phons = ["iz"]
+det = ["ĝeš", "se place devant les noms d'arbres et d'objets en bois"]
+story = "Le bois. Devant un nom, il annonce un arbre ou un objet de bois : porte, barque, char, trône…"
+similar = ["PA", "MA"]
+
+[[sign]]
+id = "GAR"
+name = "ĜAR (NIĜ₂)"
+logs = [["niĝ₂", "chose"], ["ninda", "pain, nourriture"], ["ĝar", "poser, placer"]]
+phons = []
+story = "Un bol, celui de la ration quotidienne : d'où « pain » et « poser ». Lu niĝ₂, il forme aussi des noms : niĝ₂-gi-na, « la justice »."
+similar = ["ŠA₃", "SUR"]
+
+[[sign]]
+id = "KU"
+name = "KU"
+logs = [["dab₅", "saisir, prendre en charge"], ["tuš", "s'asseoir, résider"], ["tukul", "arme"]]
+phons = ["ku"]
+story = "Un petit carré de clous aux lectures très diverses. Dans l'administration, i₃-dab₅ veut dire « il a pris en charge » (le plus souvent des animaux)."
+similar = ["LU", "MA"]
+
+[[sign]]
+id = "DU"
+name = "DU"
+logs = [["ĝen", "aller"], ["gub", "se tenir debout"], ["de₆", "apporter"]]
+phons = ["du"]
+story = "Un pied, d'où toute une famille de verbes de mouvement et de station."
+similar = ["UŠ", "SAG"]
+
+# ───────────── Chapitre 10 ─────────────
+[[sign]]
+id = "DAM"
+name = "DAM"
+logs = [["dam", "époux, épouse"]]
+phons = ["dam"]
+story = "Le conjoint, sans distinction de sexe : dam est aussi bien l'époux que l'épouse."
+similar = ["|SAL.TUG₂|", "KAL"]
+
+[[sign]]
+id = "KUR"
+name = "KUR"
+logs = [["kur", "montagne ; pays étranger"]]
+phons = ["kur"]
+story = "Trois sommets. Vue de la plaine, la montagne est l'ailleurs : le pays étranger, parfois même le monde des morts."
+similar = ["U", "UD"]
+
+[[sign]]
+id = "TUM"
+name = "TUM"
+logs = []
+phons = ["tum", "ib₂"]
+story = "Un phonogramme utile pour les noms propres et les mots akkadiens, qui se terminent souvent en -tum au féminin."
+similar = ["LI", "I"]
+
+[[sign]]
+id = "E"
+name = "E"
+logs = [["e", "parler, dire"]]
+phons = ["e"]
+story = "La voyelle « e ». Elle note à elle seule la marque de l'ergatif, le cas de celui qui agit : lugal-e, « le roi (a fait) »."
+similar = ["A", "KAL"]
+
+[[sign]]
+id = "I"
+name = "I"
+logs = []
+phons = ["i"]
+story = "La voyelle « i », cinq clous horizontaux en quinconce. On le voit souvent dans les noms propres."
+similar = ["TUR", "LIMMU₂"]
+
+[[sign]]
+id = "LI"
+name = "LI"
+logs = []
+phons = ["li"]
+story = "Un phonogramme dense en clous, mais dont la partie gauche rappelle l'épi de ŠE."
+similar = ["ŠE", "TUM"]
+
+[[sign]]
+id = "IM"
+name = "IM"
+logs = [["im", "argile ; vent, pluie"], ["iškur", "le dieu de l'orage Iškur"]]
+phons = ["im"]
+story = "L'argile, matière première du scribe, mais aussi le vent et la pluie. Avec le déterminatif divin, c'est Iškur, le dieu de l'orage."
+similar = ["TE", "UB"]
+
+[[sign]]
+id = "UM"
+name = "UM"
+logs = [["um", "(dans um-mi-a) maître, expert"]]
+phons = ["um"]
+story = "À peine différent de DUB, la tablette. On le lit dans um-mi-a, le maître d'école : votre rang à la fin du parcours !"
+similar = ["DUB", "AB"]
+
+[[sign]]
+id = "HA"
+name = "ḪA (KU₆)"
+logs = [["ku₆", "poisson"]]
+phons = ["ḫa"]
+det = ["ku₆", "se place après les noms de poissons"]
+story = "Un poisson. On le lit ku₆, ou « ḫa » comme phonogramme ; après un nom, il classe l'animal parmi les poissons."
+similar = ["A", "DIŠ"]
+
+# ───────────── Chapitre 11 ─────────────
+[[sign]]
+id = "GU₂"
+name = "GU₂"
+logs = [["gu₂", "cou, nuque ; rive"], ["gun₂", "talent (environ 30 kg) ; tribut"]]
+phons = ["gu₂"]
+story = "Le cou, et ce que l'on porte dessus : la charge, le talent. C'est aussi la rive, « l'encolure » du fleuve."
+similar = ["TE", "KUN"]
+
+[[sign]]
+id = "SUR"
+name = "SUR"
+logs = [["sur", "presser, filer ; délimiter"]]
+phons = ["sur"]
+story = "On le lit dans ki-sur-ra, « la frontière, le territoire délimité »."
+similar = ["GAR", "BAR"]
+
+[[sign]]
+id = "|HI×BAD|"
+name = "KAM"
+main = "kam"
+logs = [["tu₇", "soupe"]]
+phons = ["kam"]
+story = "Une marmite de soupe ! Mais on le lit surtout -kam, « c'est celui de… », et dans les nombres ordinaux et les dates."
+similar = ["UB", "ŠA₃"]
+
+[[sign]]
+id = "AL"
+name = "AL"
+logs = [["al", "houe"]]
+phons = ["al"]
+story = "La houe, l'outil du paysan et du terrassier, célébré par un poème entier. ba-al veut dire « creuser » (un canal)."
+similar = ["E₂", "UM"]
+
+[[sign]]
+id = "KUN"
+name = "KUN"
+logs = [["kun", "queue ; extrémité (d'un canal)"]]
+phons = []
+story = "La queue d'un animal, et de là le bout, l'extrémité : kun, c'est l'endroit où finit un canal."
+similar = ["GU₂", "NUN"]
+
+[[sign]]
+id = "BAL"
+name = "BAL"
+logs = [["bala", "tourner ; règne, tour de service"]]
+phons = ["bal"]
+story = "Le fuseau qui tourne, et avec lui le pouvoir : bala, c'est le règne, et dans l'administration d'Ur III la contribution que chaque province fournit à tour de rôle."
+similar = ["TI", "IGI"]
+
+[[sign]]
+id = "BAR"
+name = "BAR"
+logs = [["bar", "extérieur, côté"]]
+phons = ["bar"]
+story = "L'extérieur, ce qui est à l'écart. Deux clous, comme MAŠ, mais ici le vertical s'arrête sur l'horizontal sans le traverser."
+similar = ["MAŠ", "ME", "LAL"]
+
+[[sign]]
+id = "DI"
+name = "DI"
+logs = [["di", "procès, jugement"], ["silim", "être sain, en paix"], ["sa₂", "égaler, rivaliser"]]
+phons = ["di"]
+story = "Le jugement, et la paix qu'il rétablit : silim, parent du mot sémitique que l'on retrouve dans shalom et salām."
+similar = ["KI", "NA", "ŠA₃"]
+
+[[sign]]
+id = "ŠA₆"
+name = "SA₆ (ĜEŠNIMBAR)"
+logs = [["sa₆", "beau, bon, agréable"], ["ĝešnimbar", "palmier-dattier"]]
+phons = []
+story = "Le palmier-dattier, arbre providentiel du Sud mésopotamien. Le même signe veut dire « beau, bon »."
+similar = ["GIR₃", "SAR"]
+
+[[sign]]
+id = "GAN"
+name = "GAN (ḪE₂)"
+logs = [["ḫe₂", "que cela soit ! (souhait)"]]
+phons = ["gan", "ḫe₂"]
+story = "Lu ḫe₂-, il exprime le souhait ou l'affirmation solennelle : ḫe₂-a, « qu'il en soit ainsi ! ». Un bon mot pour finir."
+similar = ["TA", "TUM"]

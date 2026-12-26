@@ -1,0 +1,4 @@
+noto-src/
+osl/
+*.pkl
+__pycache__/

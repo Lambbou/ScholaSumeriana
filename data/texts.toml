@@ -1,0 +1,330 @@
+# Textes de lecture. Sauf l'exercice d'ouverture, ce sont des textes authentiques
+# d'Ur III, identifiés par leur numéro CDLI (corpus MTAAC, CC0).
+
+[[text]]
+id = "premiers-mots"
+unit = 1
+title = "Les premiers mots"
+kind = "Exercice d'école"
+source = "Composé pour cette application"
+context = "Trois lignes pour s'échauffer. On lit de gauche à droite, et de haut en bas."
+full = "Le ciel et la terre. Utu, le dieu Soleil. Son nom."
+lines = [
+  { t = "an-ki", fr = "Le ciel et la terre" },
+  { t = "{d}utu", fr = "Utu, le dieu Soleil", note = "Le premier signe, AN, est muet : il annonce un dieu." },
+  { t = "mu-ni", fr = "son nom" },
+]
+
+[[text]]
+id = "nanna"
+unit = 2
+title = "Pour Nanna, son roi"
+kind = "Inscription royale"
+source = "CDLI P432152"
+context = "Ur, vers 2100 av. J.-C. Trois lignes suffisent : le dieu, son lien avec le roi, le nom du roi. La première inscription royale authentique que vous lisez en entier !"
+full = "(Pour) Nanna, son roi, Ur-Namma."
+lines = [
+  { t = "{d}nanna", fr = "(Pour) Nanna,", note = "ŠEŠ et KI se lisent ensemble : nanna." },
+  { t = "lugal-a-ni", fr = "son roi," },
+  { t = "ur-{d}namma", fr = "Ur-Namma" },
+]
+
+[[text]]
+id = "brique"
+unit = 3
+title = "La brique d'Ur-Namma"
+kind = "Brique estampillée"
+source = "CDLI P227400"
+context = "Ur-Namma a fait estampiller des milliers de briques pour le sanctuaire de Nanna, à Ur. Beaucoup de musées en possèdent une : vous saurez désormais la lire."
+full = "Ur-Namma, roi d'Ur, celui qui a construit le temple de Nanna."
+lines = [
+  { t = "ur-{d}namma", fr = "Ur-Namma," },
+  { t = "lugal uri₅{ki}-ma", fr = "roi d'Ur,", note = "uri₅ s'écrit ŠEŠ + AB. Le -ma final contient le génitif : « d'Ur »." },
+  { t = "lu₂ e₂ {d}nanna", fr = "celui qui le temple de Nanna", note = "lu₂ ouvre une relative : « l'homme qui… »." },
+  { t = "in-du₃-a", fr = "a construit", note = "Le verbe vient toujours en dernier." },
+]
+
+[[text]]
+id = "homme-fort"
+unit = 3
+title = "L'homme fort"
+kind = "Inscription royale"
+source = "CDLI P432160"
+context = "La titulature minimale du fondateur de la dynastie."
+full = "Ur-Namma, l'homme fort, roi d'Ur."
+lines = [
+  { t = "ur-{d}namma", fr = "Ur-Namma," },
+  { t = "nita kala-ga", fr = "l'homme fort,", note = "L'adjectif suit le nom." },
+  { t = "lugal uri₅{ki}-ma", fr = "roi d'Ur" },
+]
+
+[[text]]
+id = "sceau-scribe"
+unit = 4
+title = "Le sceau d'un scribe"
+kind = "Légende de sceau"
+source = "CDLI P454361"
+context = "Beaucoup de scribes possédaient un petit cylindre de pierre gravé à leur nom. Déroulé sur l'argile fraîche, il valait signature."
+full = "Lu-diĝira, scribe, fils de Dada."
+lines = [
+  { t = "lu₂-diĝir-ra", fr = "Lu-diĝira,", note = "Ici AN se lit diĝir « dieu » : ce n'est pas un déterminatif." },
+  { t = "dub-sar", fr = "scribe," },
+  { t = "dumu da-da", fr = "fils de Dada" },
+]
+
+[[text]]
+id = "sceau-arad-nanna"
+unit = 4
+title = "Le serviteur du roi"
+kind = "Légende de sceau"
+source = "CDLI P430145"
+context = "Les hauts fonctionnaires s'adressent au roi sur leur sceau. La dernière ligne lui parle directement : « ton serviteur »."
+full = "Amar-Suena, roi fort, roi d'Ur : Arad-Nanna, fils de Dada, (est) ton serviteur."
+lines = [
+  { t = "{d}amar-{d}suen", fr = "Amar-Suena,", note = "Le roi porte le déterminatif divin. EN.ZU se lit suen." },
+  { t = "lugal kala-ga", fr = "roi fort," },
+  { t = "lugal uri₅{ki}-ma", fr = "roi d'Ur :" },
+  { t = "arad₂-{d}nanna", fr = "Arad-Nanna," },
+  { t = "dumu da-da", fr = "fils de Dada," },
+  { t = "arad₂-zu", fr = "(est) ton serviteur" },
+]
+
+[[text]]
+id = "temple-utu"
+unit = 5
+title = "Un temple pour le Soleil"
+kind = "Inscription royale"
+source = "CDLI P432145"
+context = "Le modèle le plus courant des dédicaces d'Ur III : au dieu X, son maître, le roi Y a construit sa maison."
+full = "Pour Utu, son roi, Ur-Namma, l'homme fort, roi d'Ur, roi de Sumer et d'Akkad, a construit son temple."
+lines = [
+  { t = "{d}utu", fr = "Pour Utu," },
+  { t = "lugal-a-ni", fr = "son roi," },
+  { t = "ur-{d}namma", fr = "Ur-Namma," },
+  { t = "nita kala-ga", fr = "l'homme fort," },
+  { t = "lugal uri₅{ki}-ma", fr = "roi d'Ur," },
+  { t = "lugal ki-en-gi ki-uri-ke₄", fr = "roi de Sumer et d'Akkad,", note = "-ke₄ réunit le génitif (-ak) et l'ergatif (-e) : c'est donc le roi qui agit." },
+  { t = "e₂-a-ni", fr = "son temple" },
+  { t = "mu-na-du₃", fr = "il lui a construit", note = "mu- + na « pour lui » + du₃ « construire »." },
+]
+
+[[text]]
+id = "pour-sa-vie"
+unit = 5
+title = "Pour sa vie"
+kind = "Inscription votive (extrait)"
+source = "CDLI P461630"
+context = "Un objet voué au dieu « pour la vie » du roi : la formule votive par excellence."
+full = "Roi d'Ur, roi de Sumer et d'Akkad, lorsqu'il construisit le temple de Nanna, il le lui voua pour sa vie."
+lines = [
+  { t = "lugal uri₅{ki}-ma", fr = "roi d'Ur," },
+  { t = "lugal ki-en-gi ki-uri-ke₄", fr = "roi de Sumer et d'Akkad," },
+  { t = "u₄ e₂ {d}nanna", fr = "lorsque le temple de Nanna", note = "u₄ … -a : « le jour où… », donc « lorsque »." },
+  { t = "mu-du₃-a", fr = "il construisit," },
+  { t = "nam-ti-la-ni-še₃", fr = "pour sa vie", note = "nam-til₃ « vie » + ani « sa » + še₃ « pour »." },
+  { t = "a mu-na-ru", fr = "il (le) lui voua" },
+]
+
+[[text]]
+id = "inanna"
+unit = 6
+title = "La dame sacrée"
+kind = "Inscription royale"
+source = "CDLI P432125"
+context = "Ur-Namma bâtit pour Inanna, la grande déesse d'Uruk."
+full = "Pour Inanna, Ninkununa, sa dame, Ur-Namma, roi d'Ur, a construit son temple."
+lines = [
+  { t = "{d}inanna", fr = "Pour Inanna," },
+  { t = "nin ku₃ nun-na", fr = "Ninkununa,", note = "Épithète d'Inanna, à peu près « la dame sacrée et princière ». Certains y voient plutôt « la dame de Kunun », un nom de lieu." },
+  { t = "nin-a-ni", fr = "sa dame," },
+  { t = "ur-{d}namma", fr = "Ur-Namma," },
+  { t = "lugal uri₅{ki}-ma-ke₄", fr = "roi d'Ur," },
+  { t = "e₂-a-ni", fr = "son temple" },
+  { t = "mu-na-du₃", fr = "il lui a construit" },
+]
+
+[[text]]
+id = "quatre-regions"
+unit = 6
+title = "Roi des quatre régions"
+kind = "Poids inscrit"
+source = "CDLI P226821"
+context = "Un poids au nom de la déesse Ningal. Šulgi, fils et successeur d'Ur-Namma, s'y dit maître du monde entier."
+full = "(Pour) Ningal, sa dame, Šulgi, l'homme fort, roi d'Ur, roi des quatre régions."
+lines = [
+  { t = "{d}nin-gal", fr = "(Pour) Ningal," },
+  { t = "nin-a-ni", fr = "sa dame," },
+  { t = "{d}šul-gi", fr = "Šulgi,", note = "Le roi vivant porte le signe du dieu." },
+  { t = "nita kala-ga", fr = "l'homme fort," },
+  { t = "lugal uri₅{ki}-ma", fr = "roi d'Ur," },
+  { t = "lugal an ub-da limmu₂-ba", fr = "roi des quatre régions", note = "Littéralement « des quatre angles du ciel »." },
+]
+
+[[text]]
+id = "muraille"
+unit = 6
+title = "La muraille d'Ur"
+kind = "Inscription royale"
+source = "CDLI P226639"
+context = "Un temple pour le dieu, un rempart pour la ville : le programme d'un fondateur."
+full = "Pour Nanna, son roi, Ur-Namma, roi d'Ur, a construit son temple et a construit la muraille d'Ur."
+lines = [
+  { t = "{d}nanna", fr = "Pour Nanna," },
+  { t = "lugal-a-ni", fr = "son roi," },
+  { t = "ur-{d}namma", fr = "Ur-Namma," },
+  { t = "lugal uri₅{ki}-ma-ke₄", fr = "roi d'Ur," },
+  { t = "e₂-a-ni", fr = "son temple" },
+  { t = "mu-na-du₃", fr = "il lui a construit," },
+  { t = "bad₃ uri₅{ki}-ma", fr = "la muraille d'Ur" },
+  { t = "mu-na-du₃", fr = "il lui a construit" },
+]
+
+[[text]]
+id = "sceau-lagas"
+unit = 7
+title = "Le scribe du gouverneur"
+kind = "Légende de sceau"
+source = "CDLI P458555"
+context = "Sous les rois d'Ur, Lagaš est une province dirigée par un ensi₂. Sur son sceau, ce scribe se présente comme son serviteur."
+full = "Ur-Lamma, gouverneur de Lagaš : Lu-Ninĝirsu, scribe, (est) ton serviteur."
+lines = [
+  { t = "ur-{d}lamma", fr = "Ur-Lamma,", note = "Avec le déterminatif divin, KAL se lit lamma." },
+  { t = "ensi₂", fr = "gouverneur" },
+  { t = "lagaš{ki}", fr = "de Lagaš :" },
+  { t = "lu₂-{d}nin-ĝir₂-su", fr = "Lu-Ninĝirsu," },
+  { t = "dub-sar", fr = "scribe," },
+  { t = "arad₂-zu", fr = "(est) ton serviteur" },
+]
+
+[[text]]
+id = "ningirsu"
+unit = 7
+title = "Le héros d'Enlil"
+kind = "Inscription royale"
+source = "CDLI P393118"
+context = "Šulgi bâtit à Ĝirsu pour le grand dieu local. L'épithète « héros puissant d'Enlil » figure déjà chez Gudea, peu auparavant."
+full = "Pour Ninĝirsu, le héros puissant d'Enlil, son roi, Šulgi, l'homme fort, roi d'Ur, roi de Sumer et d'Akkad, a construit son temple."
+lines = [
+  { t = "{d}nin-ĝir₂-su", fr = "Pour Ninĝirsu," },
+  { t = "ur-saĝ kala-ga", fr = "le héros puissant" },
+  { t = "{d}en-lil₂-la₂", fr = "d'Enlil," },
+  { t = "lugal-a-ni", fr = "son roi," },
+  { t = "{d}šul-gi", fr = "Šulgi," },
+  { t = "nita kala-ga", fr = "l'homme fort," },
+  { t = "lugal uri₅{ki}-ma", fr = "roi d'Ur," },
+  { t = "lugal ki-en-gi ki-uri-ke₄", fr = "roi de Sumer et d'Akkad," },
+  { t = "e₂-a-ni", fr = "son temple" },
+  { t = "mu-na-du₃", fr = "il lui a construit" },
+]
+
+[[text]]
+id = "cuisinier"
+unit = 8
+title = "Le grand cuisinier du roi"
+kind = "Légende de sceau"
+source = "CDLI P430146"
+context = "La cour d'Ur avait ses chefs. Celui-ci sert Šu-Suen, le quatrième roi de la dynastie."
+full = "Šu-Suen, l'homme fort, roi d'Ur : Arad-Nanna, fils d'Aya-kala, grand cuisinier du roi."
+lines = [
+  { t = "{d}šu-{d}suen", fr = "Šu-Suen," },
+  { t = "nita kala-ga", fr = "l'homme fort," },
+  { t = "lugal uri₅{ki}-ma", fr = "roi d'Ur :" },
+  { t = "arad₂-{d}nanna", fr = "Arad-Nanna," },
+  { t = "dumu a-a-kal-la", fr = "fils d'Aya-kala," },
+  { t = "muḫaldim-gal lugal", fr = "grand cuisinier du roi", note = "Le signe MU se lit ici muḫaldim, « cuisinier »." },
+]
+
+[[text]]
+id = "fourrage"
+unit = 8
+title = "De l'orge pour les moutons"
+kind = "Reçu administratif"
+source = "CDLI P129869"
+context = "Changement de décor : la comptabilité. L'administration d'Ur III a laissé des dizaines de milliers de reçus comme celui-ci."
+full = "10 gur royaux d'orge, fourrage pour les moutons, de la part de Lu-kala : Lu-melam a reçu. Année où Ḫuḫnuri fut détruite."
+lines = [
+  { t = "1(u) še gur lugal", fr = "10 gur royaux d'orge,", note = "Le crochet U vaut 10. Le gur « royal » compte 300 sila₃." },
+  { t = "ša₃-gal udu-še₃", fr = "fourrage pour les moutons," },
+  { t = "ki lu₂-kal-la-ta", fr = "de la part de Lu-kala :", note = "ki … -ta : littéralement « depuis le lieu de… »." },
+  { t = "lu₂-me-lam₂", fr = "Lu-melam" },
+  { t = "šu ba-ti", fr = "a reçu." },
+  { t = "mu ḫu-ḫu-nu-ri{ki} ḫul", fr = "Année où Ḫuḫnuri fut détruite", note = "C'est le nom de la 7e année d'Amar-Suena. ḫul « détruire » s'écrit IGI + UR." },
+]
+
+[[text]]
+id = "recu-dumuzi"
+unit = 9
+title = "Le mois de Dumuzi"
+kind = "Reçu administratif"
+source = "CDLI P106832"
+context = "Un reçu daté du mois, avec le nom du convoyeur et le lieu."
+full = "6 gur royaux d'orge : Inim-Inanna a reçu. Mois de Dumuzi. Par les soins d'En-u'a, à Pus."
+lines = [
+  { t = "6(aš) še gur lugal", fr = "6 gur royaux d'orge :", note = "Six clous horizontaux : pour les gur de grain, on compte avec AŠ." },
+  { t = "inim-{d}inanna", fr = "Inim-Inanna", note = "KA se lit inim, « parole »." },
+  { t = "šu ba-ti", fr = "a reçu." },
+  { t = "iti {d}dumu-zi", fr = "Mois de Dumuzi." },
+  { t = "ĝiri₃ en-u₂-a", fr = "Par les soins d'En-u'a," },
+  { t = "ša₃ pu-us₂{ki}", fr = "à Pus", note = "ša₃ « cœur » : à l'intérieur de, à. pu-us₂ note une seule syllabe, Pus." },
+]
+
+[[text]]
+id = "berger"
+unit = 9
+title = "L'offrande du berger"
+kind = "Inscription votive"
+source = "CDLI P226946"
+context = "Un particulier voue un objet pour la vie de son roi. Son métier est écrit en toutes lettres."
+full = "Pour Ninĝešzida, son roi, pour la vie de Šulgi, l'homme fort, Niĝ-kala, berger des moutons engraissés, a voué (cet objet)."
+lines = [
+  { t = "{d}nin-ĝeš-zi-da", fr = "Pour Ninĝešzida," },
+  { t = "lugal-a-ni", fr = "son roi," },
+  { t = "nam-ti", fr = "(pour) la vie" },
+  { t = "{d}šul-gi", fr = "de Šulgi," },
+  { t = "nita kala-ga-še₃", fr = "l'homme fort,", note = "Le -še₃ « pour » arrive à la fin de tout le groupe : « pour la vie de Šulgi, l'homme fort »." },
+  { t = "niĝ₂-kal-la", fr = "Niĝ-kala," },
+  { t = "sipa udu niga-ke₄", fr = "berger des moutons engraissés,", note = "PA + LU = sipa ; LU seul = udu ; ŠE = niga." },
+  { t = "a mu-na-ru", fr = "(le) lui a voué" },
+]
+
+[[text]]
+id = "epouse"
+unit = 10
+title = "L'épouse d'Ur-Namma"
+kind = "Légende de sceau"
+source = "CDLI P432161"
+context = "Le sceau d'un inspecteur au service d'une reine."
+full = "Watartum, épouse d'Ur-Namma, roi d'Ur : Lugal-kuzu, inspecteur, (est) ton serviteur."
+lines = [
+  { t = "diri-tum", fr = "Watartum,", note = "On écrit SI.A-tum. SI + A se lit diri, « en plus » ; l'akkadien dit watrum, au féminin watartum. Le scribe écrit le mot sumérien, et -tum indique qu'il faut lire en akkadien." },
+  { t = "dam ur-{d}namma", fr = "épouse d'Ur-Namma," },
+  { t = "lugal uri₅{ki}-ma", fr = "roi d'Ur :" },
+  { t = "lugal-ku₃-zu!", fr = "Lugal-kuzu," },
+  { t = "nu-banda₃", fr = "inspecteur," },
+  { t = "arad₂-zu", fr = "(est) ton serviteur" },
+]
+
+[[text]]
+id = "canal"
+unit = 11
+title = "Le grand canal d'Ur-Namma"
+kind = "Inscription royale (début)"
+source = "CDLI P432138"
+context = "Votre chef-d'œuvre. Ur-Namma relate le creusement d'un canal frontalier jusqu'à la mer. Vous connaissez chacun de ces signes."
+full = "Pour Nanna, fils aîné d'Enlil, son roi, Ur-Namma, l'homme fort, roi d'Ur, roi de Sumer et d'Akkad, lorsqu'il eut construit le temple d'Enlil, creusa le canal dont le nom est « Nanna-gugal », canal de la frontière ; il en étendit l'extrémité jusqu'à la mer."
+lines = [
+  { t = "{d}nanna", fr = "Pour Nanna," },
+  { t = "dumu-saĝ {d}en-lil₂-la₂", fr = "fils aîné d'Enlil," },
+  { t = "lugal-a-ni", fr = "son roi," },
+  { t = "ur-{d}namma", fr = "Ur-Namma," },
+  { t = "nita kala-ga", fr = "l'homme fort," },
+  { t = "lugal uri₅{ki}-ma", fr = "roi d'Ur," },
+  { t = "lugal ki-en-gi ki-uri-ke₄", fr = "roi de Sumer et d'Akkad," },
+  { t = "u₄ e₂ {d}en-lil₂-la₂", fr = "lorsque le temple d'Enlil" },
+  { t = "in-du₃-a", fr = "il eut construit," },
+  { t = "i₇-da", fr = "le canal" , note = "A + ENGUR = i₇(d). Le -d final du mot reparaît devant la voyelle : i₇-da." },
+  { t = "{d}nanna-gu₂-gal mu-bi", fr = "dont le nom est « Nanna-gugal »,", note = "« Nanna est l'inspecteur des canaux. » mu-bi : son nom, avec le possessif des choses." },
+  { t = "i₇ ki-sur-ra-kam", fr = "canal de la frontière,", note = "-kam : « c'est celui de… »." },
+  { t = "mu-ba-al", fr = "il creusa ;" },
+  { t = "kun-bi a-ab-ba-ka i₃-la₂!", fr = "il en étendit l'extrémité jusqu'à la mer", note = "a-ab-ba « la mer » : ici le Golfe et ses lagunes." },
+]

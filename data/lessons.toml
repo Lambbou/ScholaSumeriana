@@ -1,0 +1,381 @@
+# Ouverture et résumé de chaque leçon, dans l'ordre du parcours.
+#   title : ce que la leçon permet
+#   intro : ce que l'on va voir, et pourquoi (affiché avant le premier signe)
+#   recap : ce qu'il faut en retenir (affiché à la fin)
+
+# ───────────── Chapitre 1 ─────────────
+[[lesson]]
+title = "Tenir le calame"
+intro = """Le scribe n'écrit pas à l'encre : il enfonce dans l'argile fraîche le coin d'un roseau taillé, le calame. Tous les signes sont faits de quelques empreintes seulement : le clou vertical, le clou horizontal, le clou oblique et le crochet.
+
+Vous allez tracer les trois plus simples. Chacune est déjà un signe à part entière, et sert à compter."""
+recap = [
+  "Un clou se trace de la tête, large, vers la pointe ; un crochet se fait d'un simple appui.",
+  "Le clou vertical vaut 1, le crochet vaut 10 : on additionne les signes pour lire un nombre.",
+]
+
+[[lesson]]
+title = "L'eau, le ciel, la terre"
+intro = """Avec trois signes, vous allez nommer le monde : le ciel, la terre, et l'eau qui les relie.
+
+Deux d'entre eux ont un second métier. AN et KI se placent aussi à côté d'un nom, sans être prononcés, pour prévenir le lecteur : « ceci est un dieu », « ceci est un lieu ». Un point de lecture vous expliquera ces rôles."""
+recap = [
+  "Un même signe peut être un mot (logogramme), un son (phonogramme) ou un indice muet (déterminatif).",
+  "AN précède les noms de dieux ; KI suit les noms de lieux.",
+  "an-ki, « ciel-terre », désigne l'univers entier.",
+]
+
+[[lesson]]
+title = "Le jour, le nom et le son « ni »"
+intro = """Le soleil, le jour et l'éclat s'écrivent d'un seul signe : c'est le mot voisin, ou un déterminatif, qui dit comment le lire.
+
+NI, lui, sert surtout à noter un son. Avec lui, vous formerez votre premier mot fléchi, mu-ni, « son nom », puis vous pourrez déchiffrer votre première tablette."""
+recap = [
+  "UD se lit u₄ « jour », utu « soleil » ou babbar « blanc », selon le contexte.",
+  "-ni ajoute « son, sa » : mu « nom » devient mu-ni « son nom ».",
+  "Le chapitre est terminé : une première tablette vous attend.",
+]
+
+# ───────────── Chapitre 2 ─────────────
+[[lesson]]
+title = "Le roi, l'homme, l'enfant"
+intro = """On passe du monde aux gens. Vous allez voir comment un signe se construit à partir d'un autre : le roi, lugal, réunit « grand » et « homme ».
+
+Vous retrouverez NI dans -a-ni, « son, sa », collé derrière le nom : c'est l'une des tournures les plus fréquentes des inscriptions."""
+recap = [
+  "LUGAL contient LU₂ : le roi est le « grand homme ».",
+  "lugal-a-ni « son roi », dumu-ni « son enfant » : le possessif suit le nom.",
+]
+
+[[lesson]]
+title = "Dames et seigneurs"
+intro = """Trois signes de rang et de personne. Regardez bien le premier, MUNUS « femme » : vous le retrouverez dans le deuxième, NIN « dame, reine ».
+
+NIN et EN ouvrent les noms de nombreuses divinités. Vous lirez ainsi le nom d'Enki, dieu de l'eau douce et de la sagesse."""
+recap = [
+  "NIN, « dame », est formé de MUNUS et du signe de l'étoffe.",
+  "dumu-munus, « enfant-femme », veut dire « fille ».",
+  "{d}en-ki : le déterminatif divin, puis « seigneur » et « terre ».",
+]
+
+[[lesson]]
+title = "Nanna et Ur-Namma"
+intro = """Cette leçon ouvre la porte des inscriptions royales. Vous allez lire deux noms propres : Nanna, le dieu-lune, et Ur-Namma, le roi d'Ur.
+
+Attention à une surprise : Nanna s'écrit avec ŠEŠ et KI, deux signes que rien ne prédispose à se lire « nanna ». Ces groupes s'apprennent d'un bloc."""
+recap = [
+  "ŠEŠ + KI, précédés du signe divin, se lisent nanna.",
+  "ur-{d}namma : « celui de la déesse Namma ». Beaucoup de noms sont bâtis ainsi.",
+  "Vous pouvez maintenant lire une inscription royale authentique.",
+]
+
+# ───────────── Chapitre 3 ─────────────
+[[lesson]]
+title = "Construire un temple"
+intro = """Bâtir un temple est le premier devoir d'un roi, et la première chose dont il se vante. Voici la maison (E₂), le verbe « construire » (DU₃) et le petit préfixe IN, qui ouvre le verbe.
+
+Avec eux, vous lirez votre premier verbe conjugué : in-du₃, « il a construit »."""
+recap = [
+  "e₂ désigne aussi bien la maison que le temple.",
+  "in-du₃ « il a construit » ; avec un -a final, in-du₃-a, « celui qui a construit ».",
+]
+
+[[lesson]]
+title = "La ville d'Ur"
+intro = """Il manque encore à l'inscription le nom de la ville. Ur s'écrit ŠEŠ + AB, suivis de KI, l'indice des lieux : vous connaissez déjà deux de ces trois signes.
+
+MA, tout petit, porte une information capitale : il annonce le génitif, « d'Ur ». GAL, « grand », vous donnera en prime le mot « palais »."""
+recap = [
+  "uri₅{ki} : ŠEŠ + AB + KI, la ville d'Ur ; uri₅{ki}-ma : « d'Ur ».",
+  "L'adjectif suit le nom : e₂-gal, « grande maison », c'est le palais.",
+]
+
+[[lesson]]
+title = "L'homme fort"
+intro = """Les rois d'Ur se présentent toujours avec les mêmes titres. Vous allez apprendre l'un des plus courants, nita kala-ga, « l'homme fort ».
+
+Un point de lecture expliquera ensuite comment se cache la marque du génitif. Après quoi, plus rien ne vous manquera pour lire une brique d'Ur-Namma."""
+recap = [
+  "nita kala-ga, « l'homme fort » ; lugal kala-ga, « le roi fort ».",
+  "Avec le signe divin, KAL se lit lamma, la déesse protectrice.",
+  "Le -k du génitif ne s'écrit pas en fin de mot : cherchez plutôt la syllabe en -a.",
+]
+
+# ───────────── Chapitre 4 ─────────────
+[[lesson]]
+title = "Le métier de scribe"
+intro = """Au tour de ceux qui écrivent. dub « tablette » et sar « écrire » forment dub-sar, « scribe » : votre futur titre.
+
+RA, un phonogramme, vous permettra de lire un premier nom de personne, Lu-diĝira, « l'homme du dieu ». Ici AN n'est plus muet : il se lit diĝir."""
+recap = [
+  "dub-sar : « celui qui écrit des tablettes ».",
+  "Dans lu₂-diĝir-ra, AN est un vrai mot, diĝir « dieu », et non un déterminatif.",
+]
+
+[[lesson]]
+title = "Signer « ton serviteur »"
+intro = """Sur son sceau, un fonctionnaire s'adresse à son maître : arad₂-zu, « ton serviteur ». Vous allez apprendre les deux moitiés de cette formule.
+
+ZU cache aussi un piège célèbre : le nom du dieu-lune Suen s'écrit EN.ZU, à l'envers."""
+recap = [
+  "-zu veut dire « ton, ta » ; zu seul veut dire « savoir ».",
+  "EN.ZU se lit suen, autre nom du dieu-lune.",
+  "Le signe ARAD₂ contient KUR, « montagne, pays étranger ».",
+]
+
+[[lesson]]
+title = "La bouche et l'œil"
+intro = """Deux parties du corps, et un veau. KA, la bouche, est l'un des signes les plus riches : il écrit aussi la voix, la parole et le verbe « dire ».
+
+AMAR complète le nom d'un roi, Amar-Suena. Le point de lecture montrera comment choisir entre plusieurs lectures, puis vous lirez deux sceaux authentiques."""
+recap = [
+  "KA : ka « bouche », inim « parole », dug₄ « dire », gu₃ « voix ». Le contexte décide.",
+  "{d}amar-{d}suen : le nom du roi commence lui aussi par le signe divin.",
+  "Un sceau donne le nom, le métier, puis dumu et le nom du père.",
+]
+
+# ───────────── Chapitre 5 ─────────────
+[[lesson]]
+title = "Pour le dieu"
+intro = """Une dédicace dit toujours pour qui l'on agit. C'est le rôle de NA dans le verbe : mu-na-du₃, « il a construit pour lui ».
+
+RU et TI préparent deux formules que vous lirez souvent : a mu-na-ru, « il le lui a voué », et bientôt nam-ti, « la vie »."""
+recap = [
+  "mu-na-du₃ : mu- ouvre le verbe, -na- désigne le bénéficiaire, du₃ est la base.",
+  "a mu-na-ru clôt l'inscription d'un objet offert à un dieu.",
+]
+
+[[lesson]]
+title = "Pour la vie du roi"
+intro = """On offrait souvent un objet « pour la vie » de quelqu'un. L'expression semble longue, nam-ti-la-ni-še₃, mais elle se démonte pièce par pièce.
+
+NAM fabrique des noms abstraits, LA fait entendre une consonne cachée, ŠE₃ indique le but."""
+recap = [
+  "nam- forme des abstraits : nam-lugal « royauté », nam-ti « vie ».",
+  "nam-ti-la-ni-še₃ : « vie », puis « sa », puis « pour ».",
+]
+
+[[lesson]]
+title = "Sumer et Akkad"
+intro = """Voici les noms des deux moitiés du pays : ki-en-gi, Sumer, au sud, et ki-uri, Akkad, au nord. Les rois d'Ur revendiquent les deux.
+
+KID mérite votre attention : il écrit la fin du nom d'Enlil, le dieu souverain, mais aussi la finale grammaticale -ke₄, que vous verrez partout."""
+recap = [
+  "lugal ki-en-gi ki-uri : « roi de Sumer et d'Akkad ».",
+  "KID se lit lil₂ dans {d}en-lil₂, et ke₄ en fin de groupe.",
+  "EN + KID + KI se lit nibru, la ville de Nippur : celle d'Enlil.",
+]
+
+[[lesson]]
+title = "Les petites marques"
+intro = """BA, BI et TA comptent parmi les signes les plus utiles : ils notent surtout des marques grammaticales, courtes et fréquentes.
+
+Le point de lecture démontera ensuite un verbe entier. Vous serez alors en mesure de lire deux dédicaces, plus longues que tout ce que vous avez lu jusqu'ici."""
+recap = [
+  "-bi : « son, sa » pour une chose ; -a-ni : « son, sa » pour une personne ou un dieu.",
+  "-ta : « depuis, de » ; e₂-ta, « depuis la maison ».",
+  "-ke₄ réunit le génitif et la marque de celui qui agit.",
+]
+
+# ───────────── Chapitre 6 ─────────────
+[[lesson]]
+title = "Inanna, la dame sacrée"
+intro = """Entrons chez les dieux. Le signe d'Inanna représente l'emblème de la déesse. Autour d'elle, deux signes de prestige : KU₃, ce qui est pur et sacré, et NUN, le prince.
+
+NUN suivi de KI se lit Eridu, la ville du dieu Enki."""
+recap = [
+  "Le signe d'Inanna vient de sa hampe de roseaux à boucle.",
+  "ku₃-babbar, « métal précieux blanc » : l'argent.",
+  "NUN + KI : la ville d'Eridu.",
+]
+
+[[lesson]]
+title = "Šulgi, roi et dieu"
+intro = """Le fils d'Ur-Namma s'appelle Šulgi. Son nom est précédé du signe divin : il fut tenu pour un dieu de son vivant.
+
+LAL vous donnera la forme complète « d'Enlil », et AMA le mot « mère », où vous reconnaîtrez une étoile dans son coffre."""
+recap = [
+  "{d}šul-gi : le déterminatif divin s'applique ici à un roi vivant.",
+  "{d}en-lil₂-la₂ : « d'Enlil », avec le génitif.",
+]
+
+[[lesson]]
+title = "Les quatre coins du monde"
+intro = """Šulgi ne se contente plus d'Ur : il se dit roi des quatre régions, c'est-à-dire du monde entier. Vous allez apprendre ce titre, an ub-da limmu₂-ba.
+
+BAD₃, le rempart, vous servira pour la dernière des trois inscriptions qui s'ouvrent à la fin de cette leçon."""
+recap = [
+  "an ub-da limmu₂-ba : « des quatre angles du ciel ».",
+  "bad₃ uri₅{ki}-ma : « la muraille d'Ur ».",
+  "Les titres s'allongent à mesure que l'ambition des rois grandit.",
+]
+
+# ───────────── Chapitre 7 ─────────────
+[[lesson]]
+title = "Le gouverneur"
+intro = """PA, TE et SI ont chacun leur sens. Mais écrits à la suite, ils forment un titre unique, ensi₂, « gouverneur », que rien ne laisse deviner.
+
+C'est l'exemple même de ces écritures globales que l'on apprend d'un seul tenant. Vous découvrirez d'où vient leur nom, « diri »."""
+recap = [
+  "PA.TE.SI se lit ensi₂, « gouverneur, prince ».",
+  "SI + A se lit diri, « en plus » : ce mot a donné leur nom à ces écritures.",
+]
+
+[[lesson]]
+title = "Le héros Ninĝirsu"
+intro = """La région de Lagaš a son grand dieu : Ninĝirsu, « le seigneur de Ĝirsu ». On l'appelle ur-saĝ, « le héros ».
+
+SAĜ, la tête, ressemble beaucoup à KA, la bouche. Comparez-les bien : seules les hachures de la bouche les séparent."""
+recap = [
+  "SAĜ « tête » n'a pas les hachures de KA « bouche ».",
+  "ur-saĝ : « héros » ; dumu-saĝ : « fils aîné ».",
+  "SU a un clou horizontal de plus que ZU.",
+]
+
+[[lesson]]
+title = "Lagaš et Gudea"
+intro = """Deux de ces signes ne vous serviront guère qu'une fois, mais pour un nom illustre : NU₁₁ et BUR, avec LA, écrivent Lagaš.
+
+DE₂ complète celui de son prince le plus célèbre, Gudea, dont les statues sont aujourd'hui au Louvre et dans plusieurs autres musées."""
+recap = [
+  "NU₁₁.BUR.LA suivi de KI se lit lagaš.",
+  "gu₃-de₂-a, Gudea : « l'appelé ».",
+  "Les écritures « diri » s'apprennent d'un bloc, comme un visage.",
+]
+
+# ───────────── Chapitre 8 ─────────────
+[[lesson]]
+title = "L'orge et les bêtes"
+intro = """Changement de décor : on quitte les temples pour les greniers. La très grande majorité des tablettes d'Ur III sont des documents administratifs.
+
+Vous allez apprendre ce qu'on y compte le plus : l'orge, les moutons, les bœufs. Et vous exercer à lire des nombres plus grands, en base soixante."""
+recap = [
+  "ŠE, l'épi d'orge, revient dans presque tous les comptes.",
+  "PA « bâton » + LU « mouton » se lisent sipa, « berger ».",
+  "Un clou vertical placé en tête du nombre vaut 60.",
+]
+
+[[lesson]]
+title = "Il a reçu"
+intro = """Tout reçu contient une formule que vous saurez bientôt reconnaître au premier regard : šu ba-ti, « il a reçu ». Elle commence par ŠU, la main.
+
+GUR est la grande mesure de grain. ŠA₃, le cœur, désigne aussi l'intérieur, et entre dans le mot « fourrage »."""
+recap = [
+  "šu ba-ti, « il a reçu » : la signature des reçus.",
+  "Un gur vaut 300 sila₃, soit environ 300 litres.",
+]
+
+[[lesson]]
+title = "Être, brûler, nier"
+intro = """Trois signes courts et très employés. ME écrit les principes divins qui règlent le monde ; NE, le feu, sert surtout de son ; NU est la négation.
+
+Réunis à d'autres, ils donnent deux mots que vous lirez sur des tablettes : me-lam₂, l'éclat des dieux, et nu-banda₃, un titre d'inspecteur."""
+recap = [
+  "NU veut dire « ne … pas » ; il note aussi la syllabe « nu ».",
+  "nu-banda₃, « inspecteur », contient TUR lu banda₃.",
+]
+
+[[lesson]]
+title = "L'oiseau s'envole"
+intro = """ḪU est un oiseau, RI un oiseau très semblable, avec un clou de plus : comparez-les avant de tracer. MAŠ, une simple croix, veut dire « moitié ».
+
+Le point de lecture rassemblera ce qu'il faut savoir pour lire un reçu, et vous déchiffrerez le vôtre, daté d'une victoire militaire."""
+recap = [
+  "RI a un clou vertical de plus que ḪU.",
+  "Un reçu dit : combien, de la part de qui (ki … -ta), qui a reçu, et quand.",
+]
+
+# ───────────── Chapitre 9 ─────────────
+[[lesson]]
+title = "Le mois et le souffle"
+intro = """Pour dater, il faut nommer le mois. Le signe ITI est l'un des plus logiques de toute l'écriture : un jour, UD, qui contient trois fois dix.
+
+ZI, le souffle de vie, vous permettra de lire le nom de Dumuzi, l'époux d'Inanna, et celui du mois qui porte son nom."""
+recap = [
+  "ITI « mois » : UD avec trois crochets à l'intérieur, soit trente jours.",
+  "{d}dumu-zi, Dumuzi : « le fils fidèle ».",
+]
+
+[[lesson]]
+title = "Par les soins de"
+intro = """Une administration veut savoir qui est responsable. ĜIRI₃, le pied, introduit la personne par qui passe la marchandise.
+
+ĜEŠ, le bois, est un déterminatif très courant : il précède tout ce qui est en bois. BU, enfin, est un son utile pour les noms de lieux."""
+recap = [
+  "ĝiri₃ + un nom : « par les soins d'untel ».",
+  "ĝeš annonce un arbre ou un objet en bois.",
+]
+
+[[lesson]]
+title = "Prendre en charge"
+intro = """Voici trois signes à lectures multiples, tous très fréquents. ĜAR est un bol : il écrit le pain, la chose, et l'action de poser. KU sert à « prendre en charge » du bétail. DU, le pied, écrit plusieurs verbes de mouvement.
+
+Un point de lecture montrera ensuite comment les scribes dataient leurs tablettes."""
+recap = [
+  "i₃-dab₅ : « il a pris en charge ».",
+  "niĝ₂ forme des noms : niĝ₂-gi-na, « justice, vérité ».",
+  "Chaque année porte le nom d'un événement, introduit par mu.",
+]
+
+# ───────────── Chapitre 10 ─────────────
+[[lesson]]
+title = "L'épouse et la montagne"
+intro = """DAM désigne le conjoint, mari ou femme. KUR, trois sommets, est la montagne et le pays étranger : vous l'avez déjà vu, caché dans ARAD₂.
+
+Joint à MUNUS, KUR écrit geme₂, « servante, travailleuse ». TUM vous servira pour un nom de reine."""
+recap = [
+  "dam-ni : « son époux » ou « son épouse », selon le contexte.",
+  "MUNUS + KUR se lit geme₂, « servante, travailleuse ».",
+]
+
+[[lesson]]
+title = "Trois sons simples"
+intro = """Le sumérien a besoin de voyelles et de syllabes pour écrire ce que les logogrammes ne montrent pas. E, I et LI n'ont presque pas d'autre emploi.
+
+E est précieux : placé après un nom, il désigne celui qui agit. lugal-e veut dire « le roi », sujet de l'action."""
+recap = [
+  "-e marque celui qui agit : lugal-e, « le roi (a fait) ».",
+  "Les syllabes servent aussi à épeler les noms étrangers.",
+]
+
+[[lesson]]
+title = "L'argile et le maître"
+intro = """IM est l'argile, la matière même de la tablette ; c'est aussi l'orage, et le dieu Iškur. UM ressemble beaucoup à DUB, la tablette : attention à ne pas les confondre.
+
+ḪA, le poisson, complète la série. Vous lirez ensuite le sceau d'un homme au service d'une reine."""
+recap = [
+  "{d}iškur s'écrit avec IM, « vent, pluie ».",
+  "L'akkadien s'écrit avec les mêmes signes : souvent syllabe par syllabe, parfois au moyen d'un mot sumérien.",
+]
+
+# ───────────── Chapitre 11 ─────────────
+[[lesson]]
+title = "Au bord du canal"
+intro = """Dernier chapitre, et la plus longue de vos lectures : Ur-Namma y raconte le creusement d'un canal. Commençons par son décor.
+
+GU₂ est le cou et la rive ; SUR entre dans ki-sur-ra, « la frontière » ; KAM veut dire « c'est celui de… »."""
+recap = [
+  "i₇ « canal », gu₂-gal « inspecteur des canaux », ki-sur-ra « frontière ».",
+  "-kam : « c'est celui de… ».",
+]
+
+[[lesson]]
+title = "Creuser jusqu'à la mer"
+intro = """Voici le verbe de l'inscription : ba-al, « creuser », qui s'écrit avec AL, la houe. KUN, la queue, désigne l'extrémité du canal.
+
+BAL et BAR sont très fréquents dans les textes administratifs. BAR et MAŠ se ressemblent : regardez où s'arrête le clou vertical."""
+recap = [
+  "mu-ba-al : « il a creusé ».",
+  "Dans BAR, le clou vertical s'arrête sur l'horizontal ; dans MAŠ, il le traverse.",
+]
+
+[[lesson]]
+title = "Qu'il en soit ainsi !"
+intro = """Trois derniers signes : DI, le jugement ; SA₆, ce qui est beau et bon ; ḪE₂, qui exprime le souhait.
+
+Un dernier point de lecture vous montrera comment suivre une phrase longue. Ensuite, l'inscription du grand canal est à vous."""
+recap = [
+  "ḫe₂-a : « qu'il en soit ainsi ! »",
+  "u₄ … -a encadre une proposition de temps : « lorsque… ».",
+  "Vous avez vu tous les signes du parcours. Il ne reste qu'à lire.",
+]

@@ -1,0 +1,363 @@
+# Vocabulaire. Un mot devient disponible dès que tous ses signes sont appris.
+#   t  : translittération ({d} = déterminatif ; « ! » force la lecture logographique)
+#   fr : sens
+
+[[compound]]
+r = "nanna"
+s = ["ŠEŠ", "KI"]
+[[compound]]
+r = "uri₅"
+s = ["ŠEŠ", "AB"]
+[[compound]]
+r = "i₇"
+s = ["A", "|LAGAB×HAL|"]
+[[compound]]
+r = "suen"
+s = ["EN", "ZU"]
+[[compound]]
+r = "ensi₂"
+s = ["PA", "TE", "SI"]
+[[compound]]
+r = "lagaš"
+s = ["NU₁₁", "BUR", "LA"]
+[[compound]]
+r = "sipa"
+s = ["PA", "LU"]
+[[compound]]
+r = "ḫul"
+s = ["IGI", "UR"]
+[[compound]]
+r = "diri"
+s = ["SI", "A"]
+[[compound]]
+r = "geme₂"
+s = ["SAL", "KUR"]
+[[compound]]
+r = "nibru"
+s = ["EN", "KID"]
+
+# Chapitre 1
+[[word]]
+t = "an-ki"
+fr = "l'univers (ciel et terre)"
+note = "Le sumérien dit le tout en nommant ses deux moitiés."
+kinds = "LL"
+[[word]]
+t = "{d}utu"
+fr = "Utu, le dieu Soleil"
+[[word]]
+t = "mu-ni"
+fr = "son nom"
+kinds = "LP"
+[[word]]
+t = "an-na"
+fr = "du ciel"
+kinds = "LP"
+[[word]]
+t = "a-a"
+fr = "père"
+kinds = "PP"
+
+# Chapitre 2
+[[word]]
+t = "{d}nanna"
+fr = "Nanna, le dieu-lune"
+note = "ŠEŠ + KI, lus ensemble nanna."
+[[word]]
+t = "lugal-a-ni"
+fr = "son roi, son maître"
+[[word]]
+t = "nin-a-ni"
+fr = "sa dame, sa maîtresse"
+[[word]]
+t = "dumu-ni"
+fr = "son enfant"
+[[word]]
+t = "dumu-munus"
+fr = "fille"
+note = "Littéralement « enfant-femme »."
+[[word]]
+t = "šeš-a-ni"
+fr = "son frère"
+[[word]]
+t = "{d}en-ki"
+fr = "Enki, dieu de l'eau douce et de la sagesse"
+kinds = "DLL"
+[[word]]
+t = "{d}namma"
+fr = "Namma, déesse des eaux primordiales"
+[[word]]
+t = "ur-{d}namma"
+fr = "Ur-Namma, roi d'Ur"
+note = "Fondateur de la IIIe dynastie d'Ur, vers 2112-2095 av. J.-C. (chronologie moyenne)."
+[[word]]
+t = "ur-{d}nanna"
+fr = "Ur-Nanna (nom de personne)"
+[[word]]
+t = "lu₂-{d}utu"
+fr = "Lu-Utu (nom de personne)"
+note = "« L'homme d'Utu »."
+
+# Chapitre 3
+[[word]]
+t = "e₂-gal"
+fr = "palais"
+note = "Littéralement « grande maison »."
+[[word]]
+t = "in-du₃"
+fr = "il a construit"
+[[word]]
+t = "in-du₃-a"
+fr = "(celui) qui a construit"
+note = "Le -a final transforme la phrase en relative."
+[[word]]
+t = "uri₅{ki}"
+fr = "la ville d'Ur"
+[[word]]
+t = "uri₅{ki}-ma"
+fr = "d'Ur"
+[[word]]
+t = "nita kala-ga"
+fr = "l'homme fort"
+[[word]]
+t = "lugal kala-ga"
+fr = "le roi fort"
+[[word]]
+t = "{d}nin-gal"
+fr = "Ningal, épouse de Nanna"
+kinds = "DLL"
+[[word]]
+t = "{d}lamma"
+fr = "Lamma, la déesse protectrice"
+[[word]]
+t = "e₂-a-ni"
+fr = "sa maison, son temple"
+[[word]]
+t = "a-ab-ba"
+fr = "la mer"
+
+# Chapitre 4
+[[word]]
+t = "dub-sar"
+fr = "scribe"
+[[word]]
+t = "da-da"
+fr = "Dada (nom de personne)"
+kinds = "PP"
+[[word]]
+t = "lu₂-diĝir-ra"
+fr = "Lu-diĝira (nom de personne)"
+note = "« L'homme du dieu »."
+[[word]]
+t = "arad₂-zu"
+fr = "ton serviteur"
+[[word]]
+t = "{d}suen"
+fr = "Suen, autre nom du dieu-lune"
+note = "On écrit EN.ZU, on lit suen."
+[[word]]
+t = "{d}amar-{d}suen"
+fr = "Amar-Suena, roi d'Ur"
+note = "Troisième roi de la dynastie, vers 2046-2038 av. J.-C."
+[[word]]
+t = "arad₂-{d}nanna"
+fr = "Arad-Nanna (nom de personne)"
+
+[[word]]
+t = "ḫul"
+fr = "mauvais ; détruire"
+note = "IGI + UR, lus ensemble ḫul."
+
+# Chapitre 5
+[[word]]
+t = "nam-lugal"
+fr = "royauté"
+[[word]]
+t = "nam-ti"
+fr = "vie"
+kinds = "LL"
+[[word]]
+t = "nam-ti-la-ni-še₃"
+fr = "pour sa vie"
+kinds = "LLPPP"
+[[word]]
+t = "mu-na-du₃"
+fr = "il a construit pour lui, pour elle"
+[[word]]
+t = "a mu-na-ru"
+fr = "il (le) lui a voué"
+kinds = "LPPL"
+[[word]]
+t = "ki-en-gi"
+fr = "Sumer"
+kinds = "LPP"
+[[word]]
+t = "ki-uri"
+fr = "Akkad"
+[[word]]
+t = "{d}en-lil₂"
+fr = "Enlil, le dieu souverain de Nippur"
+kinds = "DLL"
+[[word]]
+t = "nibru{ki}"
+fr = "la ville de Nippur"
+note = "EN + KID + KI : les mêmes signes que le nom d'Enlil."
+[[word]]
+t = "mu-bi"
+fr = "son nom (d'une chose)"
+kinds = "LP"
+[[word]]
+t = "e₂-ta"
+fr = "depuis la maison"
+[[word]]
+t = "gi-na"
+fr = "ferme, juste, établi"
+kinds = "LP"
+
+# Chapitre 6
+[[word]]
+t = "{d}inanna"
+fr = "Inanna, déesse de l'amour et de la guerre"
+[[word]]
+t = "eridu{ki}"
+fr = "la ville d'Eridu"
+[[word]]
+t = "{d}šul-gi"
+fr = "Šulgi, roi d'Ur"
+note = "Fils d'Ur-Namma, vers 2094-2047 av. J.-C. Son nom est précédé du signe divin : il fut divinisé de son vivant."
+kinds = "DLL"
+[[word]]
+t = "{d}en-lil₂-la₂"
+fr = "d'Enlil"
+kinds = "DLLP"
+[[word]]
+t = "ku₃-babbar"
+fr = "argent (métal)"
+[[word]]
+t = "an ub-da limmu₂-ba"
+fr = "des quatre régions (du monde)"
+kinds = "LLPLP"
+[[word]]
+t = "bad₃ uri₅{ki}-ma"
+fr = "la muraille d'Ur"
+[[word]]
+t = "ama-a-ni"
+fr = "sa mère"
+
+# Chapitre 7
+[[word]]
+t = "ensi₂"
+fr = "gouverneur, prince"
+note = "PA.TE.SI : une écriture « diri », dont la lecture ne se déduit pas des signes."
+[[word]]
+t = "lagaš{ki}"
+fr = "la ville de Lagaš"
+[[word]]
+t = "ur-saĝ"
+fr = "héros, guerrier"
+kinds = "LL"
+[[word]]
+t = "{d}nin-ĝir₂-su"
+fr = "Ninĝirsu, le dieu de Ĝirsu"
+kinds = "DLPP"
+[[word]]
+t = "gu₃-de₂-a"
+fr = "Gudea, prince de Lagaš"
+[[word]]
+t = "ur-{d}lamma"
+fr = "Ur-Lamma (nom de personne)"
+[[word]]
+t = "dumu-saĝ"
+fr = "fils aîné"
+[[word]]
+t = "diri"
+fr = "en plus, excédent"
+
+# Chapitre 8
+[[word]]
+t = "šu ba-ti"
+fr = "il a reçu"
+note = "La formule de tous les reçus."
+kinds = "LPL"
+[[word]]
+t = "sipa"
+fr = "berger"
+note = "PA « bâton » + LU « mouton »."
+[[word]]
+t = "me-lam₂"
+fr = "éclat terrifiant (des dieux et des rois)"
+kinds = "LP"
+[[word]]
+t = "ša₃-gal"
+fr = "fourrage, nourriture"
+[[word]]
+t = "nu-banda₃"
+fr = "inspecteur, surveillant"
+kinds = "PL"
+[[word]]
+t = "muḫaldim-gal"
+fr = "grand cuisinier"
+kinds = "LL"
+[[word]]
+t = "{d}šu-{d}suen"
+fr = "Šu-Suen, roi d'Ur"
+note = "Quatrième roi de la dynastie, vers 2037-2029 av. J.-C."
+
+# Chapitre 9
+[[word]]
+t = "{d}dumu-zi"
+fr = "Dumuzi, l'époux d'Inanna"
+kinds = "DLL"
+[[word]]
+t = "iti {d}dumu-zi"
+fr = "le mois de Dumuzi"
+kinds = "LDLL"
+[[word]]
+t = "i₃-dab₅"
+fr = "il a pris en charge"
+[[word]]
+t = "niĝ₂-gi-na"
+fr = "justice, vérité"
+kinds = "LLP"
+[[word]]
+t = "{d}nin-ĝeš-zi-da"
+fr = "Ninĝešzida, dieu du monde souterrain"
+kinds = "DLLLP"
+
+# Chapitre 10
+[[word]]
+t = "dam-ni"
+fr = "son époux, son épouse"
+[[word]]
+t = "geme₂"
+fr = "servante, travailleuse"
+note = "MUNUS « femme » + KUR « pays étranger »."
+[[word]]
+t = "lugal-e"
+fr = "le roi (sujet d'une action)"
+[[word]]
+t = "{d}iškur"
+fr = "Iškur, dieu de l'orage"
+
+# Chapitre 11
+[[word]]
+t = "i₇"
+fr = "cours d'eau, canal"
+note = "A « eau » + ENGUR."
+[[word]]
+t = "ki-sur-ra"
+fr = "frontière, territoire"
+kinds = "LLP"
+[[word]]
+t = "mu-ba-al"
+fr = "il a creusé"
+kinds = "PPP"
+[[word]]
+t = "gu₂-gal"
+fr = "inspecteur des canaux"
+[[word]]
+t = "ḫe₂-a"
+fr = "qu'il en soit ainsi !"
+[[word]]
+t = "sa₆-ga"
+fr = "beau, bon"
