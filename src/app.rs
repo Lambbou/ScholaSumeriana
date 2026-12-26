@@ -24,15 +24,17 @@ pub enum Screen {
     Read,
     Trace,
     Scribe,
+    Settings,
 }
 
-const NAV: [(Screen, Icon, &str); 6] = [
+const NAV: [(Screen, Icon, &str); 7] = [
     (Screen::Home, Icon::Path, "Parcours"),
     (Screen::Review, Icon::Review, "Révision"),
     (Screen::Signs, Icon::Signs, "Signes"),
     (Screen::Read, Icon::Read, "Lectures"),
     (Screen::Trace, Icon::Trace, "Atelier"),
     (Screen::Scribe, Icon::Scribe, "Mon sceau"),
+    (Screen::Settings, Icon::Gear, "Réglages"),
 ];
 
 /// Ce qu'un écran demande à l'application.
@@ -61,7 +63,8 @@ pub struct App {
     /// Point de lecture ouvert depuis l'accueil.
     note: Option<usize>,
     notice: Option<String>,
-    scroll_home: bool,
+    /// Change après un effacement, pour que l'accueil revienne en haut.
+    generation: u32,
     styled: Option<progress::Appearance>,
 }
 
@@ -87,7 +90,7 @@ impl App {
             workshop: Workshop::default(),
             note: None,
             notice,
-            scroll_home: true,
+            generation: 0,
             styled: None,
         }
     }
@@ -136,6 +139,14 @@ impl App {
             }
             Action::Save => self.store(),
             Action::Reset => {
+                if let Some(p) = &self.path
+                    && let Err(e) = progress::back_up(p)
+                {
+                    // Sans copie de secours, on n'efface rien.
+                    self.notice = Some(format!("Progression conservée : copie impossible ({e})."));
+                    return;
+                }
+                self.generation += 1;
                 let settings = self.save.settings.clone();
                 self.save = Save {
                     settings,
@@ -149,7 +160,6 @@ impl App {
 
     fn go(&mut self, s: Screen) {
         self.screen = s;
-        self.scroll_home = s == Screen::Home;
     }
 
     fn sidebar(&mut self, ui: &mut Ui, pal: &Palette) {
@@ -158,6 +168,10 @@ impl App {
         ui.vertical_centered(|ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             for (screen, ic, name) in NAV {
+                if screen == Screen::Settings {
+                    // Les réglages restent en bas de la barre.
+                    ui.add_space((ui.available_height() - 84.0).max(0.0));
+                }
                 let (rect, resp) = ui.allocate_exact_size(vec2(88.0, 72.0), Sense::click());
                 let on = self.screen == screen;
                 resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, name));
@@ -229,14 +243,17 @@ impl eframe::App for App {
                     )
                 })
                 .inner;
-            if next == Next::Saved {
-                self.store();
-            }
-            if next == Next::Leave {
-                self.store();
-                self.scroll_home = true;
-            } else {
-                self.session = Some(session);
+            match next {
+                Next::Stay => self.session = Some(session),
+                Next::Saved => {
+                    self.store();
+                    self.session = Some(session);
+                }
+                Next::Leave => self.store(),
+                Next::Then(kind) => {
+                    self.store();
+                    self.start(kind);
+                }
             }
             return;
         }
@@ -260,12 +277,13 @@ impl eframe::App for App {
                     self.notice = None;
                 }
                 match self.screen {
-                    Screen::Home => home(ui, &mut env, &mut self.scroll_home, &mut self.note),
+                    Screen::Home => home(ui, &mut env, self.generation, &mut self.note),
                     Screen::Review => crate::screens::review(ui, &mut env),
                     Screen::Signs => self.signs.show(ui, &mut env),
                     Screen::Read => self.reader.show(ui, &mut env),
                     Screen::Trace => self.workshop.show(ui, &mut env),
                     Screen::Scribe => crate::screens::scribe(ui, &mut env),
+                    Screen::Settings => crate::screens::settings(ui, &mut env),
                 }
             })
             .inner;
@@ -282,6 +300,7 @@ fn notice(ui: &mut Ui, pal: &Palette, text: &str) -> bool {
         .fill(blend(pal.panel, pal.red, 0.2))
         .inner_margin(egui::Margin::symmetric(24, 10))
         .show(ui, |ui| {
+            ui.set_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
                 label(ui, text, body(16.0), pal.text);
                 link(ui, pal, "Fermer").clicked()
@@ -293,10 +312,11 @@ fn notice(ui: &mut Ui, pal: &Palette, text: &str) -> bool {
 
 // ───────────────────────── Accueil ─────────────────────────
 
-fn home(ui: &mut Ui, env: &mut Env, scroll: &mut bool, note: &mut Option<usize>) -> Action {
+fn home(ui: &mut Ui, env: &mut Env, generation: u32, note: &mut Option<usize>) -> Action {
     let mut action = Action::None;
     let pal = env.pal;
     egui::ScrollArea::vertical()
+        .id_salt(("parcours", generation))
         .auto_shrink(false)
         .show(ui, |ui| {
             let width = (ui.available_width() - 56.0).min(1080.0);
@@ -304,15 +324,9 @@ fn home(ui: &mut Ui, env: &mut Env, scroll: &mut bool, note: &mut Option<usize>)
                 ui.add_space(24.0);
                 hero(ui, env, &mut action);
                 ui.add_space(26.0);
-                let current = env.save.next_lesson();
                 for u in 0..data().units.len() {
-                    let r = register(ui, env, u, note, &mut action);
-                    let here = data().units[u].lessons.contains(&current);
-                    if here && *scroll && current > 2 {
-                        ui.scroll_to_rect(r, Some(egui::Align::Center));
-                    }
+                    register(ui, env, u, note, &mut action);
                 }
-                *scroll = false;
                 ui.add_space(40.0);
             });
         });
@@ -333,7 +347,7 @@ fn home(ui: &mut Ui, env: &mut Env, scroll: &mut bool, note: &mut Option<usize>)
                 egui::ScrollArea::vertical()
                     .max_height(ui.ctx().content_rect().height() * 0.55)
                     .show(ui, |ui| {
-                        theme::paragraph(ui, &unit.note, 18.0, pal.text, env.eng());
+                        crate::session::note_body(ui, u, 18.0, env);
                     });
                 ui.add_space(8.0);
                 button(ui, &pal, "Fermer", Look::Primary).clicked()
@@ -359,8 +373,7 @@ fn hero(ui: &mut Ui, env: &mut Env, action: &mut Action) {
     let r = CornerRadius::same(16);
     ui.painter().rect_filled(left, r, pal.panel);
     // Un texte du chapitre précédent passe avant la leçon suivante.
-    let text = (0..data().texts.len())
-        .find(|&t| env.save.text_open(t) && !env.save.texts.contains_key(&data().texts[t].id));
+    let text = env.save.unread();
     let (kicker, head, sub, go, kind) = if let Some(t) = text {
         let x = &data().texts[t];
         (
@@ -388,17 +401,19 @@ fn hero(ui: &mut Ui, env: &mut Env, action: &mut Action) {
     } else {
         (
             "Parcours achevé".to_owned(),
-            "Vous êtes um-mi-a".to_owned(),
+            "Vous avez tout appris".to_owned(),
             "Continuez à réviser pour garder les signes en mémoire.".to_owned(),
             "S'entraîner",
             Some(Kind::Practice),
         )
     };
     // Trois signes de la leçon, sur une tablette.
+    let art_w = (left.width() * 0.36).clamp(186.0, 236.0);
     let art = Rect::from_center_size(
-        pos2(left.right() - 142.0, left.center().y),
-        vec2(236.0, 160.0),
+        pos2(left.right() - 24.0 - art_w / 2.0, left.center().y),
+        vec2(art_w, 160.0),
     );
+    let inner = art_w - 36.0;
     env.clay
         .tablet(ui.painter(), art, next as u32 + 2, Tone::Fresh);
     if let Some(t) = text {
@@ -406,16 +421,16 @@ fn hero(ui: &mut Ui, env: &mut Env, action: &mut Action) {
         let n = lines.len().min(3);
         let h = 124.0 / n as f32;
         for (i, l) in lines.iter().take(n).enumerate() {
-            let line = ClayLine::fitted(&l.phrase, h * 0.86, 200.0);
+            let line = ClayLine::fitted(&l.phrase, h * 0.86, inner);
             let at = pos2(
-                art.left() + 20.0,
+                art.left() + 18.0,
                 art.top() + 18.0 + i as f32 * h + (h - line.height) / 2.0,
             );
             line.paint(ui.painter(), at, |_| Ink::on(Tone::Fresh));
         }
     } else if next < data().lessons.len() {
         let signs = &data().lessons[next].signs;
-        let w = 200.0 / signs.len() as f32;
+        let w = inner / signs.len() as f32;
         for (i, &s) in signs.iter().enumerate() {
             let cell = Rect::from_min_size(
                 pos2(art.left() + 18.0 + i as f32 * w, art.top() + 34.0),
@@ -442,13 +457,28 @@ fn hero(ui: &mut Ui, env: &mut Env, action: &mut Action) {
     )));
     c.spacing_mut().item_spacing.y = 5.0;
     label(&mut c, kicker, bold(16.0), pal.gold);
-    label(&mut c, head, title(38.0), pal.text);
+    // Le titre se réduit pour tenir sur deux lignes au plus.
+    let mut size = 38.0;
+    let room = c.available_width();
+    while size > 24.0
+        && c.painter()
+            .layout(head.clone(), title(size), pal.text, room)
+            .rows
+            .len()
+            > if size > 32.0 { 1 } else { 2 }
+    {
+        size -= 2.0;
+    }
+    label(&mut c, head, title(size), pal.text);
     if text.is_none() && next < data().lessons.len() {
         c.label(translit_job(&sub, 21.0, pal.muted, env.eng()));
     } else {
         label(&mut c, sub, body(17.0), pal.muted);
     }
-    c.add_space(12.0);
+    let mut c = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(
+        pos2(left.left() + 28.0, left.bottom() - 74.0),
+        pos2(art.left(), left.bottom()),
+    )));
     if button(&mut c, &pal, go, Look::Primary).clicked()
         && let Some(k) = kind
     {
@@ -537,7 +567,7 @@ fn register(
     unit: usize,
     note: &mut Option<usize>,
     action: &mut Action,
-) -> Rect {
+) {
     let pal = env.pal;
     let u = &data().units[unit];
     let open = env.save.lesson_open(u.lessons[0]);
@@ -600,7 +630,6 @@ fn register(
             text_tile(ui, env, at, u.texts[i - u.lessons.len()], action);
         }
     }
-    rect.union(band)
 }
 
 fn tile_response(ui: &Ui, rect: Rect, key: (&str, usize), open: bool, name: String) -> (bool, f32) {

@@ -2,6 +2,7 @@
 name = "schola-sumeriana"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.95"
 description = "Apprendre à lire et à tracer le cunéiforme sumérien"
 license = "MIT"
 readme = "README.md"

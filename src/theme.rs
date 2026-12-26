@@ -174,6 +174,8 @@ pub fn install_style(ctx: &egui::Context, p: &Palette) {
     ctx.all_styles_mut(|s| {
         s.interaction.selectable_labels = false;
         s.spacing.item_spacing = vec2(10.0, 8.0);
+        // La molette fait aussi défiler les bandes horizontales.
+        s.always_scroll_the_only_direction = true;
         s.spacing.scroll = egui::style::ScrollStyle::thin();
         for (k, size) in [
             (egui::TextStyle::Body, 17.0),
@@ -246,7 +248,7 @@ pub fn gloss_job(
 ) -> LayoutJob {
     let mut job = translit_job(reading, size, color, eng);
     job.append(
-        sense,
+        &typography(sense),
         size * 0.5,
         TextFormat {
             font_id: body(size * 0.68),
@@ -306,7 +308,7 @@ pub fn phrase_job(p: &Phrase, size: f32, pal: &Palette, eng: bool) -> LayoutJob 
 pub fn rich_job(s: &str, size: f32, color: Color32, width: f32, eng: bool) -> LayoutJob {
     let mut job = LayoutJob::default();
     job.wrap.max_width = width;
-    let s = convention(s, eng);
+    let s = typography(&convention(s, eng));
     let mut rest = s.as_str();
     while let Some(i) = rest.find('{') {
         job.append(&rest[..i], 0.0, TextFormat::simple(body(size), color));
@@ -329,7 +331,11 @@ pub fn rich_job(s: &str, size: f32, color: Color32, width: f32, eng: bool) -> La
 
 /// Texte dans l'interface.
 pub fn label(ui: &mut Ui, s: impl Into<String>, font: FontId, color: Color32) -> Response {
-    ui.label(egui::RichText::new(s).font(font).color(color))
+    ui.label(
+        egui::RichText::new(typography(&s.into()))
+            .font(font)
+            .color(color),
+    )
 }
 
 pub fn paragraph(ui: &mut Ui, s: &str, size: f32, color: Color32, eng: bool) -> Response {
@@ -401,7 +407,7 @@ pub fn link(ui: &mut Ui, p: &Palette, text: &str) -> Response {
     let galley = ui
         .painter()
         .layout_no_wrap(text.to_owned(), bold(16.0), Color32::PLACEHOLDER);
-    let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(12.0, 12.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(0.0, 12.0), Sense::click());
     let enabled = ui.is_enabled();
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, enabled, text.to_owned()));
     let color = if resp.hovered() { p.text } else { p.lapis };
@@ -479,8 +485,50 @@ pub fn segmented(ui: &mut Ui, p: &Palette, labels: &[&str], current: usize) -> O
     picked
 }
 
+/// Touche enfoncée, si cette partie de l'interface est active.
 pub fn pressed(ui: &Ui, key: Key) -> bool {
-    ui.input(|i| i.key_pressed(key))
+    ui.is_enabled() && ui.input(|i| i.key_pressed(key))
+}
+
+/// Chiffre tapé, reconnu à la place de la touche : sur un clavier AZERTY, la
+/// rangée du haut donne les chiffres sans qu'on ait à appuyer sur Maj.
+pub fn digit(ui: &Ui) -> Option<usize> {
+    const DIGITS: [Key; 8] = [
+        Key::Num1,
+        Key::Num2,
+        Key::Num3,
+        Key::Num4,
+        Key::Num5,
+        Key::Num6,
+        Key::Num7,
+        Key::Num8,
+    ];
+    if !ui.is_enabled() {
+        return None;
+    }
+    ui.input(|i| {
+        i.events.iter().find_map(|e| match e {
+            egui::Event::Key {
+                key,
+                physical_key,
+                pressed: true,
+                repeat: false,
+                ..
+            } => DIGITS
+                .iter()
+                .position(|d| d == key || Some(*d) == *physical_key),
+            _ => None,
+        })
+    })
+}
+
+/// Espaces insécables de la typographie française.
+pub fn typography(s: &str) -> String {
+    let mut s = s.replace("« ", "«\u{a0}").replace(" »", "\u{a0}»");
+    for mark in [":", ";", "?", "!", "%"] {
+        s = s.replace(&format!(" {mark}"), &format!("\u{a0}{mark}"));
+    }
+    s
 }
 
 // ───────────────────────── Ornements ─────────────────────────
@@ -598,6 +646,7 @@ pub enum Icon {
     Cross,
     Grain,
     Sun,
+    Gear,
 }
 
 /// Pictogrammes dessinés au trait, dans un carré de côté 2 centré sur `c`.
@@ -721,6 +770,15 @@ pub fn icon(painter: &Painter, kind: Icon, c: Pos2, r: f32, color: Color32) {
             for (y, k) in [(-0.35, 1.0), (0.1, 1.0), (0.52, 1.0)] {
                 grain(-0.3 * k, y, -0.5);
                 grain(0.3 * k, y, 0.5);
+            }
+        }
+        Icon::Gear => {
+            painter.circle_stroke(c, r * 0.62, s);
+            painter.circle_stroke(c, r * 0.22, s);
+            for i in 0..8 {
+                let a = (i as f32 + 0.5) * std::f32::consts::TAU / 8.0;
+                let d = vec2(a.cos(), a.sin());
+                painter.line_segment([c + d * r * 0.66, c + d * r * 0.96], s);
             }
         }
         Icon::Sun => {

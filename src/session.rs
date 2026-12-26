@@ -1,13 +1,13 @@
 //! Déroulement d'une séance : leçon, révision ou lecture d'un texte.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use eframe::egui::{
     self, Align2, Color32, Key, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, Vec2, pos2,
     vec2,
 };
 
-use crate::clay::{self, Clay, ClayLine, Fit, Ink, Tone};
+use crate::clay::{self, Clay, ClayLine, Ink, Tone};
 use crate::data::{Mark, Phrase, Role, data, number_glyph};
 use crate::exercise::{self, Choice, Opt, Prompt, Rng, Step};
 use crate::progress::{RANKS, Save, Seal, today};
@@ -56,22 +56,33 @@ struct Item {
 struct Work {
     picked: Option<usize>,
     typed: String,
-    focused: bool,
     trace: Option<TraceState>,
     /// Étape « associer » : signe choisi, paires trouvées, ordre des lectures.
     chosen: Option<usize>,
+    /// Lecture choisie avant son signe.
+    reading: Option<usize>,
     matched: Vec<usize>,
     order: Vec<usize>,
     slips: u32,
+    missed: Vec<usize>,
     shake: Option<(usize, f64)>,
+    slip_sign: usize,
     /// Étape « recomposer » : indices des tuiles posées.
     placed: Vec<usize>,
     /// Début de l'animation de présentation.
     since: Option<f64>,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Verdict {
+    Right,
+    Wrong,
+    /// Ni juste ni faux : étape passée, ou réussie après hésitation.
+    Neutral,
+}
+
 struct Feedback {
-    right: bool,
+    verdict: Verdict,
     title: String,
     text: String,
     stars: Option<u8>,
@@ -103,6 +114,12 @@ pub struct Session {
     earned: u32,
     /// Signes sur lesquels une erreur a été commise.
     wrong: BTreeSet<usize>,
+    /// Signes dont le tracé a été passé : ils ne comptent pas comme révisés.
+    skipped: BTreeSet<usize>,
+    /// Réponses et tracés, reportés dans la progression à la fin de la séance.
+    answers: BTreeMap<usize, (u32, u32)>,
+    traces: Vec<(usize, f32)>,
+    wedges: u64,
     signs: Vec<usize>,
     work: Work,
     feedback: Option<Feedback>,
@@ -110,18 +127,6 @@ pub struct Session {
     confirm_quit: bool,
     rng: Rng,
 }
-
-/// Touches qui désignent les réponses, dans l'ordre.
-const DIGITS: [Key; 8] = [
-    Key::Num1,
-    Key::Num2,
-    Key::Num3,
-    Key::Num4,
-    Key::Num5,
-    Key::Num6,
-    Key::Num7,
-    Key::Num8,
-];
 
 /// Hauteur de la barre qui commente une réponse.
 const BAR_HEIGHT: f32 = 104.0;
@@ -131,15 +136,34 @@ const BAR_HEIGHT: f32 = 104.0;
 pub enum Next {
     Stay,
     Leave,
+    /// Enchaîner sur une autre séance.
+    Then(Kind),
     /// La progression a changé et doit être écrite.
     Saved,
 }
 
 struct Outcome {
-    right: bool,
+    verdict: Verdict,
+    title: Option<&'static str>,
     explain: String,
     about: Vec<usize>,
     stars: Option<u8>,
+}
+
+impl Outcome {
+    fn answer(right: bool, explain: String, about: Vec<usize>) -> Outcome {
+        Outcome {
+            verdict: if right {
+                Verdict::Right
+            } else {
+                Verdict::Wrong
+            },
+            title: None,
+            explain,
+            about,
+            stars: None,
+        }
+    }
 }
 
 impl Session {
@@ -160,6 +184,10 @@ impl Session {
             errors: 0,
             earned: 0,
             wrong: BTreeSet::new(),
+            skipped: BTreeSet::new(),
+            answers: BTreeMap::new(),
+            traces: Vec::new(),
+            wedges: 0,
             signs,
             work: Work::default(),
             feedback: None,
@@ -204,6 +232,13 @@ impl Session {
             return self.report(ui, full, env);
         }
         let mut next = Next::Stay;
+        // Sous la demande de confirmation, plus rien ne répond.
+        let asking = self.confirm_quit;
+        let mut content = ui.new_child(UiBuilder::new().max_rect(full));
+        if asking {
+            content.disable();
+        }
+        let ui = &mut content;
         let top = Rect::from_min_size(full.min, vec2(full.width(), 64.0));
         if self.top_bar(ui, top, env) {
             self.confirm_quit = true;
@@ -233,7 +268,9 @@ impl Session {
                     self.settle(out, env);
                     next = Next::Saved;
                 }
-                if self.feedback.is_some() && self.feedback_bar(ui, full, env) {
+                // La touche qui vient de valider une réponse ne doit pas aussi fermer
+                // sa correction : la barre n'écoute qu'à partir de l'image suivante.
+                if self.feedback.is_some() && self.feedback_bar(ui, full, env) && locked {
                     self.advance(env);
                     if matches!(self.phase, Phase::Report(_)) {
                         next = Next::Saved;
@@ -242,7 +279,7 @@ impl Session {
             }
             Phase::Report(_) => {}
         }
-        if self.confirm_quit {
+        if asking {
             match quit_dialog(ui, &env.pal) {
                 Some(true) => return Next::Leave,
                 Some(false) => self.confirm_quit = false,
@@ -331,45 +368,59 @@ impl Session {
             self.advance(env);
             return;
         }
+        let first = !item.retry;
         for &s in &out.about {
-            if !out.right {
-                self.wrong.insert(s);
+            let tally = self.answers.entry(s).or_default();
+            match out.verdict {
+                Verdict::Wrong => {
+                    self.wrong.insert(s);
+                    tally.1 += u32::from(first);
+                }
+                Verdict::Right => tally.0 += u32::from(first),
+                Verdict::Neutral => {}
             }
-            if !item.retry {
-                env.save.count_answer(s, out.right);
-            }
         }
-        if out.right && !item.retry {
-            self.earned += out.stars.map_or(1, u32::from);
-        }
-        if !out.right {
-            self.errors += 1;
-        }
-        const PRAISE: [&str; 5] = ["Exact !", "Bien lu !", "Juste !", "Parfait !", "Bravo !"];
-        self.feedback = Some(Feedback {
-            right: out.right,
-            title: if out.right {
-                (*self.rng.pick(&PRAISE)).to_owned()
-            } else if matches!(item.step, Step::Match(_)) {
-                "Paires retrouvées".to_owned()
-            } else {
-                "Pas tout à fait".to_owned()
+        let praise: &[&str] = match &item.step {
+            Step::Trace { .. } => match out.stars {
+                Some(3) => &["Beau tracé !", "Belle main !"],
+                _ => &["Tracé terminé"],
             },
+            Step::Build { .. } => &["Bien écrit !", "Exact !"],
+            _ => &["Exact !", "Juste !", "Bien vu !", "Bravo !"],
+        };
+        match out.verdict {
+            Verdict::Right if first => self.earned += out.stars.map_or(1, u32::from),
+            Verdict::Wrong => self.errors += 1,
+            _ => {}
+        }
+        self.feedback = Some(Feedback {
+            verdict: out.verdict,
+            title: out.title.map_or_else(
+                || match out.verdict {
+                    Verdict::Wrong => "Pas tout à fait".to_owned(),
+                    _ => (*self.rng.pick(praise)).to_owned(),
+                },
+                str::to_owned,
+            ),
             text: out.explain,
             stars: out.stars,
         });
     }
 
     fn advance(&mut self, env: &mut Env) {
-        let right = self.feedback.take().is_none_or(|f| f.right);
+        let missed = self
+            .feedback
+            .take()
+            .is_some_and(|f| f.verdict == Verdict::Wrong);
         self.work = Work::default();
         if let Some(mut item) = self.queue.pop_front() {
             self.done += 1;
             // Une erreur : la question revient plus tard dans la séance.
-            let comes_back = !matches!(item.step, Step::Match(_) | Step::Trace { .. })
-                && !matches!(self.kind, Kind::Text(_));
-            if !right && comes_back {
+            if missed && !matches!(self.kind, Kind::Text(_)) {
                 item.retry = true;
+                if let Step::Choice(c) = &mut item.step {
+                    exercise::reshuffle(&mut self.rng, c);
+                }
                 self.total += 1;
                 self.queue.push_back(item);
             }
@@ -401,20 +452,32 @@ impl Session {
         let rank = env.save.rank();
         let mut learned = Vec::new();
         self.earned += 3 + 2 * u32::from(stars);
+        env.save.wedges += self.wedges;
+        if let Kind::Lesson(_) = self.kind {
+            for &s in &self.signs {
+                if env.save.card(s).is_none() {
+                    learned.push(s);
+                }
+                env.save.learn(s, day);
+            }
+        }
+        for (&s, &(right, wrong)) in &self.answers {
+            env.save.count_answers(s, right, wrong);
+        }
+        for &(s, precision) in &self.traces {
+            env.save.traced(s, precision);
+        }
         match self.kind {
             Kind::Lesson(l) => {
-                for &s in &self.signs {
-                    if env.save.card(s).is_none() {
-                        learned.push(s);
-                    }
-                    env.save.learn(s, day);
-                }
                 let best = env.save.lessons.entry(l).or_default();
                 *best = (*best).max(stars);
             }
             Kind::Review => {
                 for &s in &self.signs {
-                    env.save.review(s, !self.wrong.contains(&s), day);
+                    let wrong = self.wrong.contains(&s);
+                    if wrong || !self.skipped.contains(&s) {
+                        env.save.review(s, !wrong, day);
+                    }
                 }
             }
             Kind::Practice => {}
@@ -446,7 +509,11 @@ impl Session {
             return false;
         };
         let p = &env.pal;
-        let color = if f.right { p.green } else { p.red };
+        let (color, mark) = match f.verdict {
+            Verdict::Right => (p.green, Icon::Check),
+            Verdict::Wrong => (p.red, Icon::Cross),
+            Verdict::Neutral => (p.gold, Icon::Check),
+        };
         let rect = Rect::from_min_max(pos2(full.left(), full.bottom() - BAR_HEIGHT), full.max);
         ui.painter().rect_filled(
             rect,
@@ -460,7 +527,6 @@ impl Session {
         );
         let badge = pos2(rect.left() + 62.0, rect.center().y);
         ui.painter().circle_filled(badge, 24.0, color);
-        let mark = if f.right { Icon::Check } else { Icon::Cross };
         icon(ui.painter(), mark, badge, 11.0, p.bg);
 
         let mut text = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(
@@ -509,7 +575,7 @@ impl Session {
             egui::ScrollArea::vertical()
                 .max_height(ui.available_height() - 80.0)
                 .show(ui, |ui| {
-                    paragraph(ui, &u.note, 19.0, p.text, env.eng());
+                    note_body(ui, unit, 19.0, env);
                 });
             ui.add_space(12.0);
             done = button(ui, &p, "J'ai compris", Look::Primary).clicked();
@@ -539,11 +605,13 @@ impl Session {
 
         let mut done = false;
         let mut ui = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(
-            pos2(right.left() + 24.0, tablet.top().min(right.top() + 110.0)),
+            pos2(right.left() + 24.0, tablet.top().min(area.bottom() - 480.0)),
             pos2(right.right(), right.bottom() - 16.0),
         )));
         let ui = &mut ui;
-        label(ui, "Nouveau signe", bold(16.0), p.gold);
+        let known = env.save.card(sign).is_some();
+        let kicker = if known { "Rappel" } else { "Nouveau signe" };
+        label(ui, kicker, bold(16.0), p.gold);
         label(
             ui,
             theme::convention(&s.name, env.eng()),
@@ -602,18 +670,22 @@ impl Session {
         let finished = if locked {
             env.clay
                 .tablet(ui.painter(), tablet, sign as u32, Tone::Fresh);
-            let margin = (tablet.height() * 0.14).max(30.0);
+            let made = st.finished();
             clay::glyph(
                 ui.painter(),
                 &s.glyph,
-                Fit::center(s.glyph.bounds, tablet.shrink(margin), 0.42),
-                Ink::on(Tone::Fresh),
+                tracing::placement(&s.glyph, tablet),
+                if made {
+                    Ink::on(Tone::Fresh)
+                } else {
+                    Ink::Flat(theme::rgb(70, 34, 18).gamma_multiply(0.3))
+                },
             );
             false
         } else {
             tracing::canvas(ui, tablet, st, env.clay, &p, calm)
         };
-        env.save.wedges += (st.count().0 - before) as u64;
+        self.wedges += (st.count().0 - before) as u64;
         let mut below = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(
             pos2(area.left(), area.bottom() + 12.0),
             pos2(area.right(), area.bottom() + BAR_HEIGHT),
@@ -625,19 +697,22 @@ impl Session {
                 .inner
                 .clicked();
             if skip {
+                self.skipped.insert(sign);
                 return Some(Outcome {
-                    right: true,
-                    explain: format!("{} compte {} clous.", s.name, s.glyph.wedges.len()),
+                    verdict: Verdict::Neutral,
+                    title: Some("Tracé passé"),
+                    explain: "Vous pourrez y revenir à l'atelier.".to_owned(),
                     about: Vec::new(),
-                    stars: Some(0),
+                    stars: None,
                 });
             }
         }
         finished.then(|| {
-            env.save.traced(sign, st.precision());
+            self.traces.push((sign, st.precision()));
             let stars = st.stars();
             Outcome {
-                right: true,
+                verdict: Verdict::Right,
+                title: None,
                 explain: format!(
                     "Précision : {} %. {}",
                     (st.precision() * 100.0).round(),
@@ -647,7 +722,7 @@ impl Session {
                         _ => "Le signe est lisible, le geste s'affinera.",
                     }
                 ),
-                about: vec![sign],
+                about: Vec::new(),
                 stars: Some(stars),
             }
         })
@@ -724,24 +799,15 @@ impl Session {
                 picked = Some(i);
             }
         }
-        if !locked {
-            for (i, k) in DIGITS.iter().enumerate() {
-                if i < c.options.len() && pressed(ui, *k) {
-                    picked = Some(i);
-                }
-            }
+        if !locked && let Some(i) = theme::digit(ui).filter(|i| *i < c.options.len()) {
+            picked = Some(i);
         }
         if self.work.picked.is_some() {
             return None;
         }
         picked.map(|i| {
             self.work.picked = Some(i);
-            Outcome {
-                right: i == c.answer,
-                explain: c.explain.clone(),
-                about: c.about.clone(),
-                stars: None,
-            }
+            Outcome::answer(i == c.answer, c.explain.clone(), c.about.clone())
         })
     }
 
@@ -774,12 +840,19 @@ impl Session {
             }
             _ => 0.0,
         };
+        // Les deux moitiés d'une paire fausse rougissent un instant.
+        let slipped = |i: usize, st: &Work, reading: bool| {
+            st.shake
+                .is_some_and(|(j, t)| now - t < 0.6 && i == if reading { j } else { st.slip_sign })
+        };
         for (i, (sign, _)) in pairs.iter().enumerate() {
             let rect = Rect::from_min_size(pos2(left + i as f32 * (w + gap), top), vec2(w, tile_h));
             let state = if self.work.matched.contains(&i) {
                 Mood::Right
             } else if self.work.chosen == Some(i) {
                 Mood::Chosen
+            } else if slipped(i, &self.work, false) {
+                Mood::Slip
             } else {
                 Mood::Open
             };
@@ -798,6 +871,10 @@ impl Session {
             );
             let state = if self.work.matched.contains(&i) {
                 Mood::Right
+            } else if self.work.reading == Some(i) {
+                Mood::Chosen
+            } else if slipped(i, &self.work, true) {
+                Mood::Slip
             } else {
                 Mood::Open
             };
@@ -809,41 +886,71 @@ impl Session {
                 state,
                 env,
             );
-            if clicked
-                && !locked
-                && state != Mood::Right
-                && let Some(c) = self.work.chosen
-            {
-                if c == i {
-                    self.work.matched.push(i);
-                    self.work.chosen = None;
-                    finished = self.work.matched.len() == pairs.len();
-                } else {
-                    self.work.slips += 1;
-                    self.work.shake = Some((i, now));
-                    self.wrong.insert(pairs[c].0);
+            if clicked && !locked && state != Mood::Right {
+                self.work.reading = Some(i);
+            }
+        }
+        // On peut commencer par le signe ou par la lecture.
+        if let (Some(c), Some(i)) = (self.work.chosen, self.work.reading) {
+            self.work.chosen = None;
+            self.work.reading = None;
+            if c == i {
+                self.work.matched.push(i);
+                finished = self.work.matched.len() == pairs.len();
+            } else {
+                self.work.slips += 1;
+                self.work.shake = Some((i, now));
+                self.work.slip_sign = c;
+                self.wrong.insert(pairs[c].0);
+                if !self.work.missed.contains(&pairs[c].0) {
+                    self.work.missed.push(pairs[c].0);
                 }
             }
         }
-        if self.work.shake.is_some_and(|s| now - s.1 < 0.4) {
+        if self.work.shake.is_some_and(|s| now - s.1 < 0.7) {
             ui.ctx().request_repaint();
         }
-        if !locked && self.work.chosen.is_none() && self.work.matched.is_empty() {
+        if !locked && self.work.matched.is_empty() {
             ui.painter().text(
                 pos2(area.center().x, top + tile_h + 132.0),
                 Align2::CENTER_CENTER,
-                "Touchez d'abord un signe, puis sa lecture.",
+                "Touchez un signe, puis sa lecture.",
                 body(17.0),
                 p.muted,
             );
         }
-        finished.then(|| Outcome {
-            right: self.work.slips == 0,
-            explain: match self.work.slips {
-                0 => "Toutes les paires du premier coup.".to_owned(),
-                1 => "Une seule hésitation.".to_owned(),
-                n => format!("{n} hésitations : ces signes reviendront."),
-            },
+        if !finished {
+            return None;
+        }
+        let missed = std::mem::take(&mut self.work.missed);
+        if missed.is_empty() {
+            return Some(Outcome::answer(
+                true,
+                "Toutes les paires du premier coup.".to_owned(),
+                Vec::new(),
+            ));
+        }
+        // Les signes hésitants sont redemandés avant la fin de la séance.
+        self.errors += 1;
+        let known: Vec<usize> = pairs.iter().map(|x| x.0).collect();
+        let names: Vec<&str> = missed
+            .iter()
+            .map(|&s| data().signs[s].name.as_str())
+            .collect();
+        let explain = format!("À revoir dans un instant : {}.", names.join(", "));
+        for s in missed {
+            let c = exercise::sign_to_reading(&mut self.rng, s, &known);
+            self.queue.push_back(Item {
+                step: Step::Choice(c),
+                retry: true,
+                line: 0,
+            });
+            self.total += 1;
+        }
+        Some(Outcome {
+            verdict: Verdict::Neutral,
+            title: Some("Paires retrouvées"),
+            explain,
             about: Vec::new(),
             stars: None,
         })
@@ -909,6 +1016,28 @@ impl Session {
         let gap = 12.0;
         let tw = ((area.width().min(960.0) - gap * (n - 1.0)) / n).min(136.0);
         let left = area.center().x - (tw * n + gap * (n - 1.0)) / 2.0;
+        let made: Vec<usize> = self.work.placed.iter().map(|&i| tiles[i]).collect();
+        if locked && made != goal {
+            // La correction : le mot juste, sous la tentative.
+            let line = ClayLine::fitted(&w.phrase, 86.0, area.width() - 80.0);
+            let size = vec2(line.width + 60.0, 112.0);
+            let right =
+                Rect::from_center_size(pos2(area.center().x, strip.bottom() + 34.0 + 56.0), size);
+            env.clay.tablet(ui.painter(), right, 1, Tone::Fresh);
+            ui.painter().rect_stroke(
+                right.expand(3.0),
+                20,
+                Stroke::new(4.0, p.green),
+                StrokeKind::Outside,
+            );
+            line.paint(
+                ui.painter(),
+                pos2(right.left() + 30.0, right.center().y - line.height / 2.0),
+                |_| Ink::on(Tone::Fresh),
+            );
+            return None;
+        }
+        let digit = theme::digit(ui);
         for (i, &s) in tiles.iter().enumerate() {
             let rect = Rect::from_min_size(
                 pos2(left + i as f32 * (tw + gap), strip.bottom() + 34.0),
@@ -916,7 +1045,7 @@ impl Session {
             );
             let used = self.work.placed.contains(&i);
             let mood = if used { Mood::Off } else { Mood::Open };
-            let by_key = DIGITS.get(i).is_some_and(|k| pressed(ui, *k));
+            let by_key = digit == Some(i);
             if (option(ui, rect, i, &Opt::Sign(s), mood, env) || by_key)
                 && !used
                 && !locked
@@ -931,10 +1060,12 @@ impl Session {
         )));
         if !locked
             && !self.work.placed.is_empty()
-            && below
-                .vertical_centered(|ui| link(ui, &p, "Effacer le dernier signe"))
-                .inner
-                .clicked()
+            && self.work.placed.len() < goal.len()
+            && (pressed(ui, Key::Backspace)
+                || below
+                    .vertical_centered(|ui| link(ui, &p, "Effacer le dernier signe"))
+                    .inner
+                    .clicked())
         {
             self.work.placed.pop();
         }
@@ -947,15 +1078,11 @@ impl Session {
             .map(|&s| data().signs[s].name.as_str())
             .collect();
         let right = made == goal;
-        Some(Outcome {
-            right,
-            explain: match &w.note {
-                Some(n) if right => n.clone(),
-                _ => format!("Dans l'ordre : {}.", names.join(", ")),
-            },
-            about: goal,
-            stars: None,
-        })
+        let explain = match &w.note {
+            Some(n) if right => n.clone(),
+            _ => format!("Dans l'ordre : {}.", names.join(", ")),
+        };
+        Some(Outcome::answer(right, explain, goal))
     }
 
     fn typing(
@@ -990,11 +1117,12 @@ impl Session {
                     .desired_width(320.0)
                     .hint_text("lecture"),
             );
-            if !self.work.focused {
-                field.request_focus();
-                self.work.focused = true;
-            }
             submit |= field.lost_focus() && pressed(ui, Key::Enter);
+            // Le champ reprend toujours la main si rien d'autre ne l'a.
+            let idle = !submit || self.work.typed.trim().is_empty();
+            if !locked && ui.is_enabled() && idle && ui.memory(|m| m.focused().is_none()) {
+                field.request_focus();
+            }
             label(
                 ui,
                 "š : sh ou sz   ·   ĝ : g ou j   ·   ḫ : h   ·   indices facultatifs",
@@ -1006,17 +1134,13 @@ impl Session {
             }
         });
         if locked || !submit || self.work.typed.trim().is_empty() {
-            if submit {
-                self.work.focused = false;
-            }
             return None;
         }
-        Some(Outcome {
-            right: exercise::typed_right(sign, &self.work.typed),
-            explain: format!("{} se lit : {}.", s.name, s.readings().join(", ")),
-            about: vec![sign],
-            stars: None,
-        })
+        Some(Outcome::answer(
+            exercise::typed_right(sign, &self.work.typed),
+            format!("{} se lit : {}.", s.name, s.readings().join(", ")),
+            vec![sign],
+        ))
     }
 
     // ───────────── Fin de séance ─────────────
@@ -1068,6 +1192,18 @@ impl Session {
             ui.ctx().request_repaint();
         }
         let mut leave = false;
+        let mut then = None;
+        let onward = match kind {
+            Kind::Lesson(_) | Kind::Text(_) => env
+                .save
+                .unread()
+                .map(|t| (Kind::Text(t), "Déchiffrer une tablette"))
+                .or_else(|| {
+                    let l = env.save.next_lesson();
+                    (l < data().lessons.len()).then_some((Kind::Lesson(l), "Leçon suivante"))
+                }),
+            _ => None,
+        };
         egui::ScrollArea::vertical().show(ui, |ui| {
             let height = 400.0
                 + if r.learned.is_empty() { 0.0 } else { 150.0 }
@@ -1141,13 +1277,32 @@ impl Session {
                     });
                 }
                 ui.add_space(26.0);
-                leave = button(ui, &p, "Retour au parcours", Look::Primary).clicked();
+                match onward {
+                    Some((k, name)) => {
+                        let text = ui.painter().layout_no_wrap(
+                            format!("{name}Terminer"),
+                            bold(18.0),
+                            p.text,
+                        );
+                        // Deux boutons, leurs marges et l'espace entre eux.
+                        let w = text.size().x + 2.0 * 44.0 + 10.0;
+                        ui.allocate_ui(vec2(w, 54.0), |ui| {
+                            ui.horizontal(|ui| {
+                                then = button(ui, &p, name, Look::Primary).clicked().then_some(k);
+                                leave = button(ui, &p, "Terminer", Look::Quiet).clicked();
+                            });
+                        });
+                    }
+                    None => leave = button(ui, &p, "Terminer", Look::Primary).clicked(),
+                }
                 ui.add_space(20.0);
             });
         });
         // Un court délai évite de quitter avec la touche qui a clos la question.
-        if leave || age > 0.4 && enter(ui) {
+        if leave || age > 0.4 && (enter(ui) || pressed(ui, Key::Escape)) {
             Next::Leave
+        } else if let Some(k) = then {
+            Next::Then(k)
         } else {
             Next::Stay
         }
@@ -1155,11 +1310,49 @@ impl Session {
 }
 
 fn passed() -> Outcome {
-    Outcome {
-        right: true,
-        explain: String::new(),
-        about: Vec::new(),
-        stars: None,
+    Outcome::answer(true, String::new(), Vec::new())
+}
+
+/// Texte d'un point de lecture. Le premier montre les trois rôles sur des exemples.
+pub fn note_body(ui: &mut Ui, unit: usize, size: f32, env: &Env) {
+    let p = env.pal;
+    paragraph(ui, &data().units[unit].note, size, p.text, env.eng());
+    if unit != 0 {
+        return;
+    }
+    ui.add_space(12.0);
+    for (word, roles) in [
+        ("an", vec![Role::Logogram]),
+        ("mu-ni", vec![Role::Logogram, Role::Phonogram]),
+        ("{d}utu", vec![Role::Determinative, Role::Logogram]),
+    ] {
+        let phrase = crate::data::parse(word);
+        let line = ClayLine::new(&phrase, 52.0);
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 58.0), Sense::hover());
+        line.paint(ui.painter(), rect.left_top(), |it| {
+            Ink::Flat(p.role(phrase.pieces[it.piece].role))
+        });
+        let g = ui
+            .painter()
+            .layout_job(phrase_job(&phrase, 26.0, &p, env.eng()));
+        ui.painter().galley(
+            pos2(rect.left() + 170.0, rect.center().y - g.size().y / 2.0),
+            g,
+            p.text,
+        );
+        let mut x = rect.left() + 270.0;
+        for (i, r) in roles.iter().enumerate() {
+            let text = if i > 0 {
+                format!("+  {}", r.label())
+            } else {
+                r.label().to_owned()
+            };
+            let g = ui.painter().layout_no_wrap(text, bold(16.0), p.role(*r));
+            let w = g.size().x;
+            ui.painter()
+                .galley(pos2(x, rect.center().y - g.size().y / 2.0), g, p.role(*r));
+            x += w + 10.0;
+        }
     }
 }
 
@@ -1259,7 +1452,7 @@ fn quit_dialog(ui: &Ui, p: &Palette) -> Option<bool> {
                 }
             });
         });
-    if answer.is_none() && modal.should_close() {
+    if answer.is_none() && (modal.should_close() || ui.input(|i| i.key_pressed(Key::Enter))) {
         answer = Some(false);
     }
     answer
@@ -1272,11 +1465,7 @@ pub fn writing(ui: &Ui, tablet: Rect, sign: usize, since: f64, env: &mut Env) {
     let g = clay::sign_glyph(sign);
     env.clay
         .tablet(ui.painter(), tablet, sign as u32, Tone::Fresh);
-    let fit = Fit::center(
-        g.bounds,
-        tablet.shrink((tablet.height() * 0.16).max(24.0)),
-        0.42,
-    );
+    let fit = tracing::placement(g, tablet);
     let n = g.wedges.len() as f32;
     let rate = (n / 2.6).clamp(2.2, 6.0);
     let t = if env.calm() {
@@ -1414,6 +1603,8 @@ enum Mood {
     Chosen,
     Right,
     Wrong,
+    /// Fausse association, le temps d'un signal.
+    Slip,
     Off,
 }
 
@@ -1424,7 +1615,7 @@ fn option(ui: &mut Ui, rect: Rect, index: usize, o: &Opt, mood: Mood, env: &mut 
         Opt::Sign(s) => format!("Signe {} ({})", index % 100 + 1, data().signs[*s].id),
         Opt::Translit(t) | Opt::Text(t) => t.clone(),
     };
-    let sense = if matches!(mood, Mood::Open | Mood::Chosen) {
+    let sense = if matches!(mood, Mood::Open | Mood::Chosen | Mood::Slip) {
         Sense::click()
     } else {
         Sense::hover()
@@ -1438,7 +1629,7 @@ fn option(ui: &mut Ui, rect: Rect, index: usize, o: &Opt, mood: Mood, env: &mut 
         Mood::Open => blend(p.line, p.lapis, hover),
         Mood::Chosen => p.gold,
         Mood::Right => p.green,
-        Mood::Wrong => p.red,
+        Mood::Wrong | Mood::Slip => p.red,
         Mood::Off => p.line,
     };
     let rect = rect.translate(vec2(0.0, -2.0 * hover));
@@ -1459,11 +1650,20 @@ fn option(ui: &mut Ui, rect: Rect, index: usize, o: &Opt, mood: Mood, env: &mut 
                     StrokeKind::Outside,
                 );
             }
+            if index < 100 && mood == Mood::Open {
+                ui.painter().text(
+                    pos2(rect.center().x, rect.bottom() + 13.0),
+                    Align2::CENTER_CENTER,
+                    index + 1,
+                    bold(14.0),
+                    p.muted,
+                );
+            }
         }
         _ => {
             let fill = match mood {
                 Mood::Right => blend(p.panel, p.green, 0.22),
-                Mood::Wrong => blend(p.panel, p.red, 0.22),
+                Mood::Wrong | Mood::Slip => blend(p.panel, p.red, 0.22),
                 Mood::Off => p.bg,
                 _ => blend(p.panel, p.raised, hover),
             };
@@ -1665,4 +1865,231 @@ pub fn piece_bubble(ui: &Ui, phrase: &Phrase, piece: usize, at: Rect, env: &Env)
 /// Ligne translittérée en couleurs.
 pub fn phrase_label(ui: &mut Ui, phrase: &Phrase, size: f32, env: &Env) {
     ui.label(phrase_job(phrase, size, &env.pal, env.eng()));
+}
+
+#[cfg(test)]
+mod tests {
+    //! Un élève virtuel joue des séances entières à travers l'interface.
+    use super::*;
+    use crate::progress::Settings;
+    use crate::trace::ideal_gesture;
+    use eframe::egui::{Event, Modifiers, PointerButton, RawInput};
+
+    struct Bot {
+        ctx: egui::Context,
+        clay: Clay,
+        save: Save,
+        time: f64,
+    }
+
+    fn typed(key: Key) -> Vec<Event> {
+        [true, false]
+            .map(|pressed| Event::Key {
+                key,
+                physical_key: Some(key),
+                pressed,
+                repeat: false,
+                modifiers: Modifiers::NONE,
+            })
+            .to_vec()
+    }
+
+    fn number(n: usize) -> Key {
+        Key::from_name(&n.to_string()).unwrap()
+    }
+
+    impl Bot {
+        fn new(lessons_done: usize) -> Bot {
+            let ctx = egui::Context::default();
+            theme::install_fonts(&ctx);
+            let mut save = Save {
+                settings: Settings {
+                    calm: true,
+                    ..Settings::default()
+                },
+                ..Save::default()
+            };
+            for l in 0..lessons_done {
+                save.lessons.insert(l, 3);
+                for &s in &data().lessons[l].signs {
+                    save.learn(s, today());
+                }
+            }
+            Bot {
+                ctx,
+                clay: Clay::default(),
+                save,
+                time: 0.0,
+            }
+        }
+
+        fn frame(&mut self, session: &mut Session, events: Vec<Event>) -> Next {
+            self.time += 0.5;
+            let input = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1000.0, 680.0))),
+                time: Some(self.time),
+                events,
+                ..RawInput::default()
+            };
+            let mut next = Next::Stay;
+            let pal = Palette::of(self.save.settings.appearance);
+            let mut output = self.ctx.clone().run_ui(input, |ui| {
+                next = session.show(
+                    ui,
+                    &mut Env {
+                        save: &mut self.save,
+                        pal,
+                        clay: &mut self.clay,
+                    },
+                );
+            });
+            // Sans écran, les textures ne servent à rien.
+            output.textures_delta.clear();
+            next
+        }
+
+        /// Fait ce qu'il faut pour réussir l'étape ; rate la première question si `slip`.
+        fn answer(&mut self, session: &mut Session, slip: bool) {
+            match session.queue.front().unwrap().step.clone() {
+                Step::Note(_) | Step::Intro(_) => {
+                    self.frame(session, typed(Key::Enter));
+                }
+                Step::Choice(c) => {
+                    let n = if slip {
+                        (c.answer + 1) % c.options.len()
+                    } else {
+                        c.answer
+                    };
+                    self.frame(session, typed(number(n + 1)));
+                }
+                Step::Type(s) => {
+                    session.work.typed = data().signs[s].main_reading().to_owned();
+                    self.frame(session, typed(Key::Enter));
+                }
+                Step::Match(pairs) => {
+                    for i in 0..pairs.len() {
+                        session.work.chosen = Some(i);
+                        session.work.reading = Some(i);
+                        self.frame(session, vec![]);
+                    }
+                }
+                Step::Build { word, tiles } => {
+                    let mut left: Vec<Option<usize>> = tiles.into_iter().map(Some).collect();
+                    for s in data().words[word].phrase.signs() {
+                        let i = left.iter().position(|t| *t == Some(s)).unwrap();
+                        left[i] = None;
+                        self.frame(session, typed(number(i + 1)));
+                    }
+                }
+                Step::Trace { sign, .. } => {
+                    let g = clay::sign_glyph(sign);
+                    for w in &g.wedges {
+                        let area = session.work.trace.as_ref().unwrap().area.unwrap();
+                        let fit = tracing::placement(g, area);
+                        let (from, to) = ideal_gesture(w);
+                        // Appui et relâchement dans la même image, le cas le plus dur.
+                        let click = |pos, pressed| Event::PointerButton {
+                            pos,
+                            button: PointerButton::Primary,
+                            pressed,
+                            modifiers: Modifiers::NONE,
+                        };
+                        let (from, to) = (fit.screen(from), fit.screen(to));
+                        self.frame(
+                            session,
+                            vec![
+                                Event::PointerMoved(from),
+                                click(from, true),
+                                Event::PointerMoved(to),
+                                click(to, false),
+                            ],
+                        );
+                    }
+                }
+            }
+        }
+
+        fn play(&mut self, mut session: Session, mut slip: bool) -> Session {
+            for _ in 0..400 {
+                self.frame(&mut session, vec![]);
+                match session.phase {
+                    Phase::Report(_) => return session,
+                    Phase::Reveal => {
+                        self.frame(&mut session, typed(Key::Enter));
+                    }
+                    Phase::Play => {
+                        let graded = session.queue.front().unwrap().step.graded();
+                        let choice = matches!(session.queue.front().unwrap().step, Step::Choice(_));
+                        let done = session.done;
+                        self.answer(&mut session, slip && choice);
+                        if !graded {
+                            continue;
+                        }
+                        // La correction reste à l'écran tant qu'on ne l'a pas lue.
+                        let f = session.feedback.as_ref().expect("correction affichée");
+                        let wrong = f.verdict == Verdict::Wrong;
+                        assert_eq!(wrong, slip && choice, "{}", f.text);
+                        assert!(!f.text.is_empty());
+                        assert_eq!(session.done, done);
+                        slip &= !choice;
+                        self.frame(&mut session, typed(Key::Enter));
+                        assert_eq!(session.done, done + 1);
+                    }
+                }
+            }
+            panic!("séance interminable")
+        }
+    }
+
+    #[test]
+    fn a_perfect_lesson_teaches_its_signs() {
+        for lesson in [0, 4, 33] {
+            let mut bot = Bot::new(lesson);
+            let session = Session::lesson(lesson, &bot.save, Rng::new(lesson as u64 + 1));
+            let end = bot.play(session, false);
+            assert_eq!(end.errors, 0);
+            assert_eq!(bot.save.lessons[&lesson], 3);
+            assert!(bot.save.xp > 25);
+            for &s in &data().lessons[lesson].signs {
+                let c = bot.save.card(s).unwrap();
+                assert!(c.right > 0 && c.wrong == 0 && c.traced > 0 && c.best_trace > 0.8);
+            }
+        }
+    }
+
+    #[test]
+    fn a_missed_question_comes_back() {
+        let mut bot = Bot::new(1);
+        let session = Session::lesson(1, &bot.save, Rng::new(9));
+        let steps = session.total;
+        let end = bot.play(session, true);
+        assert_eq!((end.errors, end.total), (1, steps + 1));
+    }
+
+    #[test]
+    fn reviews_and_texts_can_be_finished() {
+        let mut bot = Bot::new(34);
+        for seed in 1..4 {
+            let signs: Vec<usize> = (0..12).map(|i| (i * 7 + seed * 5) % 106).collect();
+            let session = Session::review(signs, &bot.save, false, Rng::new(seed as u64));
+            bot.play(session, false);
+        }
+        for text in [0, 14, 18] {
+            bot.play(Session::text(text, Rng::new(3)), false);
+            assert_eq!(bot.save.texts[&data().texts[text].id], 3);
+        }
+    }
+
+    #[test]
+    fn nothing_answers_under_the_quit_dialog() {
+        let mut bot = Bot::new(0);
+        let mut session = Session::lesson(0, &bot.save, Rng::new(1));
+        bot.frame(&mut session, vec![]);
+        bot.frame(&mut session, typed(Key::Escape));
+        assert!(session.confirm_quit);
+        // Entrée referme le dialogue, sans faire avancer la leçon.
+        bot.frame(&mut session, typed(Key::Enter));
+        assert!(!session.confirm_quit);
+        assert_eq!(session.done, 0);
+    }
 }

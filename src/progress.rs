@@ -267,13 +267,10 @@ impl Save {
     }
 
     /// Simple décompte, sans toucher au calendrier de révision.
-    pub fn count_answer(&mut self, sign: usize, right: bool) {
+    pub fn count_answers(&mut self, sign: usize, right: u32, wrong: u32) {
         if let Some(c) = self.cards.get_mut(&data().signs[sign].id) {
-            if right {
-                c.right += 1;
-            } else {
-                c.wrong += 1;
-            }
+            c.right += right;
+            c.wrong += wrong;
         }
     }
 
@@ -382,6 +379,12 @@ impl Save {
         lesson <= self.next_lesson()
     }
 
+    /// Texte ouvert mais pas encore lu.
+    pub fn unread(&self) -> Option<usize> {
+        (0..data().texts.len())
+            .find(|&t| self.text_open(t) && !self.texts.contains_key(&data().texts[t].id))
+    }
+
     /// Un texte s'ouvre quand toutes les leçons de son chapitre sont faites.
     pub fn text_open(&self, text: usize) -> bool {
         let unit = &data().units[data().texts[text].unit];
@@ -438,6 +441,14 @@ pub fn load(path: &Path) -> (Save, Option<String>) {
             (Save::default(), Some(message))
         }
     }
+}
+
+/// Garde une copie de la progression avant de l'effacer.
+pub fn back_up(path: &Path) -> io::Result<()> {
+    if path.exists() {
+        fs::copy(path, path.with_extension("avant-effacement.json"))?;
+    }
+    Ok(())
 }
 
 /// Écrit la progression sans jamais laisser de fichier à moitié écrit.

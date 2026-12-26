@@ -32,7 +32,7 @@ pub fn review(ui: &mut Ui, env: &mut Env) -> Action {
     let mut action = Action::None;
     let due = env.save.due(today());
     let known = env.save.cards.len();
-    egui::ScrollArea::vertical()
+    egui::ScrollArea::vertical().id_salt("revision")
         .auto_shrink(false)
         .show(ui, |ui| {
             let width = (ui.available_width() - 56.0).min(1000.0);
@@ -170,6 +170,10 @@ pub struct Signs {
 /// Forme simplifiée pour la recherche : sans accents savants ni indices.
 fn plain(s: &str) -> String {
     s.to_lowercase()
+        .replace("sz", "s")
+        .replace("sh", "s")
+        .replace('œ', "oe")
+        .replace('j', "g")
         .chars()
         .filter_map(|c| match c {
             'š' => Some('s'),
@@ -243,7 +247,7 @@ impl Signs {
                 )
                 .show(ui, |ui| self.sheet(ui, s, env, &mut action));
         }
-        egui::ScrollArea::vertical()
+        egui::ScrollArea::vertical().id_salt("signes")
             .auto_shrink(false)
             .show(ui, |ui| {
                 let width = (ui.available_width() - 56.0).min(1000.0);
@@ -323,85 +327,87 @@ impl Signs {
         if close.clicked() {
             self.current = None;
         }
-        egui::ScrollArea::vertical().show(ui, |ui| {
-            let (area, _) =
-                ui.allocate_exact_size(vec2(ui.available_width(), 218.0), Sense::hover());
-            let tablet = tracing::tablet_rect(area.shrink(8.0), &s.glyph);
-            writing(ui, tablet, sign, self.since, env);
-            if ui
-                .interact(tablet, ui.scope_id().with("rejouer"), Sense::click())
-                .on_hover_text("Revoir le tracé")
-                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .clicked()
-            {
-                self.since = ui.input(|i| i.time);
-            }
-            ui.horizontal(|ui| {
-                if button(ui, &pal, "Tracer", Look::Quiet).clicked() {
-                    *action = Action::Trace(sign);
+        egui::ScrollArea::vertical()
+            .id_salt("fiche")
+            .show(ui, |ui| {
+                let (area, _) =
+                    ui.allocate_exact_size(vec2(ui.available_width(), 218.0), Sense::hover());
+                let tablet = tracing::tablet_rect(area.shrink(8.0), &s.glyph);
+                writing(ui, tablet, sign, self.since, env);
+                if ui
+                    .interact(tablet, ui.scope_id().with("rejouer"), Sense::click())
+                    .on_hover_text("Revoir le tracé")
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .clicked()
+                {
+                    self.since = ui.input(|i| i.time);
                 }
-                if let Some(c) = env.save.card(sign) {
-                    let (r, _) = ui.allocate_exact_size(vec2(150.0, 46.0), Sense::hover());
-                    strength_dots(
-                        ui.painter(),
-                        &pal,
-                        r.left_center() + vec2(8.0, -9.0),
-                        c.strength(),
-                    );
-                    ui.painter().text(
-                        r.left_center() + vec2(4.0, 11.0),
-                        Align2::LEFT_CENTER,
-                        format!("{} justes, {} fautes", c.right, c.wrong),
-                        body(15.0),
-                        pal.muted,
-                    );
-                }
-            });
-            ui.add_space(6.0);
-            sign_values(ui, sign, env);
-            ui.add_space(6.0);
-            paragraph(ui, &s.story, 17.0, pal.text, env.eng());
+                ui.horizontal(|ui| {
+                    if button(ui, &pal, "Tracer", Look::Quiet).clicked() {
+                        *action = Action::Trace(sign);
+                    }
+                    if let Some(c) = env.save.card(sign) {
+                        let (r, _) = ui.allocate_exact_size(vec2(150.0, 46.0), Sense::hover());
+                        strength_dots(
+                            ui.painter(),
+                            &pal,
+                            r.left_center() + vec2(8.0, -9.0),
+                            c.strength(),
+                        );
+                        ui.painter().text(
+                            r.left_center() + vec2(4.0, 11.0),
+                            Align2::LEFT_CENTER,
+                            format!("{} justes, {} fautes", c.right, c.wrong),
+                            body(15.0),
+                            pal.muted,
+                        );
+                    }
+                });
+                ui.add_space(6.0);
+                sign_values(ui, sign, env);
+                ui.add_space(6.0);
+                paragraph(ui, &s.story, 17.0, pal.text, env.eng());
 
-            let words: Vec<usize> = (0..data().words.len())
-                .filter(|&w| data().words[w].phrase.signs().contains(&sign))
-                .take(8)
-                .collect();
-            if !words.is_empty() {
-                ui.add_space(10.0);
-                label(ui, "Dans les mots", bold(16.0), pal.gold);
-                for w in words {
-                    let w = &data().words[w];
-                    word_row(ui, &w.phrase, &w.fr, env);
+                let words: Vec<usize> = (0..data().words.len())
+                    .filter(|&w| data().words[w].phrase.signs().contains(&sign))
+                    .take(8)
+                    .collect();
+                if !words.is_empty() {
+                    ui.add_space(10.0);
+                    label(ui, "Dans les mots", bold(16.0), pal.gold);
+                    for w in words {
+                        let w = &data().words[w];
+                        word_row(ui, &w.phrase, &w.fr, env);
+                    }
                 }
-            }
-            if !s.similar.is_empty() {
-                ui.add_space(10.0);
-                label(ui, "À ne pas confondre avec", bold(16.0), pal.gold);
-                if let Some(o) = grid(ui, env, &s.similar, None) {
-                    self.open(o);
+                if !s.similar.is_empty() {
+                    ui.add_space(10.0);
+                    label(ui, "À ne pas confondre avec", bold(16.0), pal.gold);
+                    if let Some(o) = grid(ui, env, &s.similar, None) {
+                        self.open(o);
+                    }
                 }
-            }
-            ui.add_space(10.0);
-            label(
-                ui,
-                "Toutes les valeurs (Oracc Sign List)",
-                bold(16.0),
-                pal.gold,
-            );
-            paragraph(ui, &s.values.join(", "), 14.5, pal.muted, env.eng());
-            let code = s.char.chars().next().map_or(0, |c| c as u32);
-            label(
-                ui,
-                format!(
-                    "Unicode U+{code:X} · {} clous · chapitre {}",
-                    s.glyph.wedges.len(),
-                    data().lessons[s.lesson].unit + 1
-                ),
-                body(14.5),
-                pal.muted,
-            );
-            ui.add_space(16.0);
-        });
+                ui.add_space(10.0);
+                label(
+                    ui,
+                    "Toutes les valeurs (Oracc Sign List)",
+                    bold(16.0),
+                    pal.gold,
+                );
+                paragraph(ui, &s.values.join(", "), 14.5, pal.muted, env.eng());
+                let code = s.char.chars().next().map_or(0, |c| c as u32);
+                label(
+                    ui,
+                    format!(
+                        "Unicode U+{code:X} · {} clous · chapitre {}",
+                        s.glyph.wedges.len(),
+                        data().lessons[s.lesson].unit + 1
+                    ),
+                    body(14.5),
+                    pal.muted,
+                );
+                ui.add_space(16.0);
+            });
     }
 }
 
@@ -458,6 +464,7 @@ impl Reader {
         let pal = env.pal;
         let mut action = Action::None;
         egui::ScrollArea::vertical()
+            .id_salt("lectures")
             .auto_shrink(false)
             .show(ui, |ui| {
                 let width = (ui.available_width() - 56.0).min(1000.0);
@@ -526,6 +533,15 @@ impl Reader {
                                 n,
                             );
                         }
+                        if open && read.is_none() {
+                            ui.painter().text(
+                                pos2(rect.right() - 22.0, c.y),
+                                Align2::RIGHT_CENTER,
+                                "À déchiffrer",
+                                bold(16.0),
+                                pal.gold,
+                            );
+                        }
                         if resp
                             .on_hover_cursor(if open {
                                 egui::CursorIcon::PointingHand
@@ -551,7 +567,7 @@ impl Reader {
         let pal = env.pal;
         let t = &data().texts[text];
         let mut action = Action::None;
-        let full = ui.max_rect();
+        let full = ui.available_rect_before_wrap();
         let head =
             Rect::from_min_size(full.min + vec2(28.0, 14.0), vec2(full.width() - 56.0, 88.0));
         let mut c = ui.new_child(UiBuilder::new().max_rect(head));
@@ -585,6 +601,7 @@ impl Reader {
             ui.checkbox(&mut self.french, "Traduction");
         });
         egui::ScrollArea::vertical()
+            .id_salt("lecture")
             .auto_shrink(false)
             .max_height(ui.available_height() - 64.0)
             .show(ui, |ui| {
@@ -658,6 +675,8 @@ pub struct Workshop {
     result: Option<(f32, u8)>,
     drawn: Vec<Wedge>,
     press: Option<Pos2>,
+    /// La bande doit montrer le signe choisi ailleurs.
+    reveal: bool,
 }
 
 impl Default for Workshop {
@@ -670,6 +689,7 @@ impl Default for Workshop {
             result: None,
             drawn: Vec::new(),
             press: None,
+            reveal: false,
         }
     }
 }
@@ -680,11 +700,12 @@ impl Workshop {
         self.sign = sign;
         self.state = None;
         self.result = None;
+        self.reveal = true;
     }
 
     pub fn show(&mut self, ui: &mut Ui, env: &mut Env) -> Action {
         let pal = env.pal;
-        let full = ui.max_rect().shrink2(vec2(28.0, 0.0));
+        let full = ui.available_rect_before_wrap().shrink2(vec2(28.0, 0.0));
         let mut c = ui.new_child(UiBuilder::new().max_rect(full));
         let ui = &mut c;
         page_title(ui, &pal, "L'atelier");
@@ -748,7 +769,14 @@ impl Workshop {
                 env.save.traced(sign, st.precision());
             }
         } else {
-            sign_tile(ui, tablet, sign, Tone::Fresh, env);
+            env.clay
+                .tablet(ui.painter(), tablet, sign as u32, Tone::Fresh);
+            clay::glyph(
+                ui.painter(),
+                &s.glyph,
+                tracing::placement(&s.glyph, tablet),
+                Ink::on(Tone::Fresh),
+            );
         }
         env.save.wedges += (st.count().0 - before) as u64;
         let mut foot = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_size(
@@ -794,6 +822,7 @@ impl Workshop {
         let mut c = ui.new_child(UiBuilder::new().max_rect(strip));
         let mut chosen = None;
         egui::ScrollArea::horizontal()
+            .id_salt("bande")
             .auto_shrink(false)
             .show(&mut c, |ui| {
                 ui.horizontal(|ui| {
@@ -809,7 +838,19 @@ impl Workshop {
                         if ui.is_rect_visible(r) {
                             let known = env.save.card(i).is_some();
                             let tone = if known { Tone::Fresh } else { Tone::Dull };
-                            sign_tile(ui, r.shrink(4.0), i, tone, env);
+                            // De mémoire, le modèle ne doit pas rester sous les yeux.
+                            if i == sign && level == Level::Memory && self.result.is_none() {
+                                env.clay.tablet(ui.painter(), r.shrink(4.0), i as u32, tone);
+                                ui.painter().text(
+                                    r.center(),
+                                    Align2::CENTER_CENTER,
+                                    "?",
+                                    title(34.0),
+                                    theme::rgb(90, 50, 28),
+                                );
+                            } else {
+                                sign_tile(ui, r.shrink(4.0), i, tone, env);
+                            }
                             if i == sign {
                                 ui.painter().rect_stroke(
                                     r.shrink(2.0),
@@ -819,6 +860,10 @@ impl Workshop {
                                 );
                             }
                             theme::focus_ring(ui, &pal, &resp, r, 12);
+                        }
+                        if i == sign && self.reveal {
+                            resp.scroll_to_me(Some(egui::Align::Center));
+                            self.reveal = false;
                         }
                         if resp
                             .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -858,30 +903,28 @@ impl Workshop {
         for w in &self.drawn {
             clay::press(&mut mesh, w, Ink::on(Tone::Fresh));
         }
-        if resp.drag_started() {
-            self.press = ui
-                .input(|i| i.pointer.press_origin())
-                .or(resp.interact_pointer_pos());
+        for (from, to) in tracing::gestures(ui, board, &mut self.press) {
+            let w = tracing::gesture_wedge(from, to.clamp(board.min, board.max));
+            clay::press(&mut mesh, &w, Ink::on(Tone::Fresh));
+            self.drawn.push(w);
+            env.save.wedges += 1;
+        }
+        let undo = egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, egui::Key::Z);
+        if ui.input_mut(|i| i.consume_shortcut(&undo)) {
+            self.drawn.pop();
         }
         let pointer = ui
             .input(|i| i.pointer.latest_pos())
             .map(|p| p.clamp(board.min, board.max));
         if let (Some(from), Some(to)) = (self.press, pointer) {
-            let w = tracing::gesture_wedge(from, to);
-            if resp.drag_stopped() {
-                self.press = None;
-                self.drawn.push(w);
-                env.save.wedges += 1;
-            } else {
-                clay::press(
-                    &mut mesh,
-                    &w,
-                    Ink::Pressed {
-                        clay: Tone::Fresh.color(),
-                        depth: 0.75,
-                    },
-                );
-            }
+            clay::press(
+                &mut mesh,
+                &tracing::gesture_wedge(from, to),
+                Ink::Pressed {
+                    clay: Tone::Fresh.color(),
+                    depth: 0.75,
+                },
+            );
         }
         let painter = ui.painter_at(board);
         painter.add(mesh);
@@ -941,9 +984,9 @@ impl Workshop {
                 pos2(r.left() + 112.0, r.top() + 62.0),
                 Align2::LEFT_CENTER,
                 match distance {
-                    d if d < 0.14 => "ressemblance forte",
-                    d if d < 0.26 => "ressemblance possible",
-                    _ => "ressemblance vague",
+                    d if d < 0.14 => "très proche",
+                    d if d < 0.26 => "proche",
+                    _ => "lointain",
                 },
                 body(14.0),
                 pal.muted,
@@ -965,6 +1008,7 @@ pub fn scribe(ui: &mut Ui, env: &mut Env) -> Action {
     let pal = env.pal;
     let mut action = Action::None;
     egui::ScrollArea::vertical()
+        .id_salt("sceau")
         .auto_shrink(false)
         .show(ui, |ui| {
             let width = (ui.available_width() - 56.0).min(1000.0);
@@ -979,9 +1023,6 @@ pub fn scribe(ui: &mut Ui, env: &mut Env) -> Action {
                 ui.add_space(26.0);
                 label(ui, "Collection de sceaux", title(28.0), pal.text);
                 seals(ui, env);
-                ui.add_space(26.0);
-                label(ui, "Réglages", title(28.0), pal.text);
-                settings(ui, env, &mut action);
                 ui.add_space(40.0);
             });
         });
@@ -1005,7 +1046,9 @@ fn my_seal(ui: &mut Ui, env: &mut Env, action: &mut Action) {
         Stroke::new(1.5, theme::rgb(255, 236, 206).gamma_multiply(0.35)),
         StrokeKind::Outside,
     );
-    let lines = [name.translit(), "dub-sar".to_owned()];
+    // Le rang suit l'avancement. Faute de connaître MI, le maître garde « scribe ».
+    let rank = RANKS[env.save.rank().min(3)].0;
+    let lines = [name.translit(), rank.to_owned()];
     let h = field.height() / 2.0;
     for (i, t) in lines.iter().enumerate() {
         let phrase = crate::data::parse(t);
@@ -1251,7 +1294,25 @@ fn cylinder(painter: &egui::Painter, r: Rect, got: bool, pal: &Palette) {
     }
 }
 
-fn settings(ui: &mut Ui, env: &mut Env, action: &mut Action) {
+pub fn settings(ui: &mut Ui, env: &mut Env) -> Action {
+    let pal = env.pal;
+    let mut action = Action::None;
+    egui::ScrollArea::vertical()
+        .id_salt("reglages")
+        .auto_shrink(false)
+        .show(ui, |ui| {
+            let width = (ui.available_width() - 56.0).min(1000.0);
+            centered(ui, width, |ui| {
+                page_title(ui, &pal, "Réglages");
+                ui.add_space(10.0);
+                choices(ui, env, &mut action);
+                ui.add_space(30.0);
+            });
+        });
+    action
+}
+
+fn choices(ui: &mut Ui, env: &mut Env, action: &mut Action) {
     let pal = env.pal;
     let mut changed = false;
     let s = &mut env.save.settings;
@@ -1279,7 +1340,12 @@ fn settings(ui: &mut Ui, env: &mut Env, action: &mut Action) {
     ) {
         s.appearance = [Appearance::Night, Appearance::Day][i];
     }
-    if let Some(i) = row(ui, "Nasale vélaire", &["ĝ", "ŋ"], usize::from(s.eng)) {
+    if let Some(i) = row(
+        ui,
+        "Transcrire le son « ng »",
+        &["ĝ", "ŋ"],
+        usize::from(s.eng),
+    ) {
         s.eng = i == 1;
     }
     const GOALS: [u32; 3] = [20, 40, 80];
@@ -1309,7 +1375,7 @@ fn settings(ui: &mut Ui, env: &mut Env, action: &mut Action) {
     if asking {
         label(
             ui,
-            "Effacer toute la progression ? Signes, étoiles et sceaux seront perdus définitivement.",
+            "Effacer toute la progression ? Signes, étoiles et sceaux repartiront de zéro. Une copie du fichier actuel sera gardée à côté.",
             body(17.0),
             pal.red,
         );
@@ -1335,11 +1401,21 @@ mod tests {
     fn search_finds_readings_meanings_and_rare_values() {
         let first = |q: &str| search(q).first().map(|&s| data().signs[s].id.as_str());
         assert_eq!(first("lugal"), Some("LUGAL"));
-        assert_eq!(first("shes").or(first("ses")), Some("ŠEŠ"));
+        for spelling in ["szesz", "shesh", "ses", "šeš"] {
+            assert_eq!(first(spelling), Some("ŠEŠ"));
+        }
+        assert_eq!(first("coeur"), Some("ŠA₃"));
         assert_eq!(first("eau"), Some("A"));
         assert_eq!(first("dingir"), Some("AN"));
         assert_eq!(search("").len(), data().signs.len());
         assert!(search("xyzzy").is_empty());
+    }
+
+    #[test]
+    fn ranks_can_be_engraved() {
+        for r in &RANKS[..4] {
+            assert!(!crate::data::parse(r.0).signs().is_empty());
+        }
     }
 
     #[test]

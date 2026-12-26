@@ -145,7 +145,15 @@ fn keywords(s: &str) -> HashSet<String> {
 }
 
 fn ambiguous(a: &str, b: &str) -> bool {
-    a == b || !keywords(a).is_disjoint(&keywords(b))
+    // « un, 1 » et « un, 1 (mesures de grain) » disent la même chose.
+    let core = |s: &str| {
+        s.split(['(', ';'])
+            .next()
+            .unwrap_or(s)
+            .trim()
+            .to_lowercase()
+    };
+    core(a) == core(b) || !keywords(a).is_disjoint(&keywords(b))
 }
 
 /// Mélange la bonne réponse avec les distracteurs et repère sa place.
@@ -462,6 +470,7 @@ pub fn number_question(rng: &mut Rng, max: u32) -> Choice {
     if t > 0 {
         parts.push(format!("{t} × 10"));
     }
+    let explain_unit = value < 10;
     if u > 0 {
         parts.push(u.to_string());
     }
@@ -471,7 +480,11 @@ pub fn number_question(rng: &mut Rng, max: u32) -> Choice {
         options,
         answer,
         about: Vec::new(),
-        explain: format!("{} = {value}.", parts.join(" + ")),
+        explain: if explain_unit {
+            format!("{value} clous verticaux, donc {value}.")
+        } else {
+            format!("{} = {value}.", parts.join(" + "))
+        },
     }
 }
 
@@ -527,19 +540,33 @@ pub fn lesson(rng: &mut Rng, lesson: usize, save: &Save) -> Vec<Step> {
     let unit = &data().units[l.unit];
     let mut known = save.known();
     let mut steps = Vec::new();
-    if l.rank + 1 == unit.lessons.len() {
+    // Le premier point de lecture présente les trois rôles d'un signe : il vient
+    // juste avant les déterminatifs. Les autres concluent leur chapitre.
+    let note_at = if l.unit == 0 {
+        1
+    } else {
+        unit.lessons.len() - 1
+    };
+    if l.rank == note_at {
         steps.push(Step::Note(l.unit));
     }
+    // Chaque signe est redemandé une fois le suivant présenté, et non aussitôt.
+    let mut pending = None;
     for &s in &l.signs {
         steps.push(Step::Intro(s));
         steps.push(Step::Trace {
             sign: s,
             level: Level::Guided,
         });
-        steps.push(Step::Choice(sign_to_reading(rng, s, &known)));
+        if let Some(before) = pending.replace(s) {
+            steps.push(Step::Choice(sign_to_reading(rng, before, &known)));
+        }
         if !known.contains(&s) {
             known.push(s);
         }
+    }
+    if let Some(last) = pending {
+        steps.push(Step::Choice(sign_to_reading(rng, last, &known)));
     }
 
     let mut practice = Vec::new();
@@ -673,6 +700,14 @@ pub fn line_question(rng: &mut Rng, text: usize, line: usize) -> Choice {
         )
         .collect();
     rng.shuffle(&mut others);
+    // Des lignes de longueur voisine, pour qu'on ne puisse pas éliminer à l'œil.
+    others.sort_by_key(|o| {
+        if sense {
+            o.fr.chars().count().abs_diff(l.fr.chars().count()) / 6
+        } else {
+            o.phrase.signs().len().abs_diff(l.phrase.signs().len())
+        }
+    });
     for o in others {
         if o.phrase.text == l.phrase.text {
             continue;
@@ -715,13 +750,25 @@ pub fn line_question(rng: &mut Rng, text: usize, line: usize) -> Choice {
         options,
         answer,
         about: l.phrase.signs(),
-        explain: l.note.clone().unwrap_or_default(),
+        explain: format!(
+            "{} : {}. {}",
+            l.phrase.text,
+            clean_gloss(&l.fr),
+            l.note.as_deref().unwrap_or_default()
+        ),
     }
 }
 
 /// Traduction d'une ligne sans la ponctuation qui la relie aux autres.
 fn clean_gloss(s: &str) -> String {
     capitalize(s.trim_end_matches([',', ':', ';', '.', ' ', '\u{a0}']))
+}
+
+/// Redistribue les réponses d'une question qui revient.
+pub fn reshuffle(rng: &mut Rng, c: &mut Choice) {
+    let right = c.options[c.answer].clone();
+    rng.shuffle(&mut c.options);
+    c.answer = c.options.iter().position(|o| *o == right).unwrap_or(0);
 }
 
 #[cfg(test)]
@@ -802,6 +849,14 @@ mod tests {
                 check_steps(&review(&mut rng, &pool, &save));
             }
         }
+    }
+
+    #[test]
+    fn near_synonyms_are_never_opposed() {
+        let id = |s: &str| data().sign_by_id(s).unwrap();
+        let sense = |s: &str| data().signs[id(s)].main_sense().unwrap();
+        assert!(ambiguous(sense("DIŠ"), sense("AŠ")));
+        assert!(!ambiguous(sense("LUGAL"), sense("TUR")));
     }
 
     #[test]

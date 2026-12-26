@@ -1,7 +1,7 @@
 //! Tablette interactive : l'élève imprime les clous d'un signe à la souris,
 //! au stylet ou au doigt.
 
-use eframe::egui::{self, Align2, Color32, Mesh, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
+use eframe::egui::{self, Align2, Color32, Mesh, Pos2, Rect, Sense, Shape, Stroke, Ui, vec2};
 
 use crate::clay::{self, Clay, Fit, Ink, Tone};
 use crate::data::{Glyph, Wedge};
@@ -22,6 +22,9 @@ pub struct TraceState {
     /// Dernier geste manqué, qui s'efface.
     ghost: Option<(Wedge, f64)>,
     pub message: Option<Miss>,
+    /// Dernier emplacement de la tablette, pour les tests.
+    #[cfg(test)]
+    pub area: Option<Rect>,
 }
 
 impl TraceState {
@@ -38,6 +41,8 @@ impl TraceState {
             press: None,
             ghost: None,
             message: None,
+            #[cfg(test)]
+            area: None,
         }
     }
 
@@ -72,6 +77,14 @@ pub fn free_width(length: f32) -> f32 {
     (length * 0.30).clamp(20.0, 64.0)
 }
 
+/// Place d'un signe sur sa tablette.
+pub fn placement(g: &Glyph, tablet: Rect) -> Fit {
+    let margin = (tablet.height() * 0.14).max(26.0);
+    // Un signe très simple ne doit pas devenir énorme.
+    let limit = (tablet.height() / 1150.0).max(0.12);
+    Fit::center(g.bounds, tablet.shrink(margin), limit)
+}
+
 /// Affiche la tablette et traite les gestes. Renvoie vrai à l'instant où le
 /// signe vient d'être achevé.
 pub fn canvas(
@@ -86,8 +99,11 @@ pub fn canvas(
     let g: &Glyph = clay::sign_glyph(st.sign);
     let painter = ui.painter_at(rect.expand(30.0));
     clay.tablet(&painter, rect, st.sign as u32, tone);
-    let margin = (rect.height() * 0.14).max(30.0);
-    let fit = Fit::center(g.bounds, rect.shrink(margin), 0.42);
+    let fit = placement(g, rect);
+    #[cfg(test)]
+    {
+        st.area = Some(rect);
+    }
     let now = ui.input(|i| i.time);
     let id = ui.scope_id().with(("trace", st.sign));
     let resp = ui
@@ -105,8 +121,8 @@ pub fn canvas(
     let next = st.next();
     // Modèle en filigrane.
     let ghost_alpha = match st.level {
-        Level::Guided => 0.20,
-        Level::Faint => 0.09,
+        Level::Guided => 0.24,
+        Level::Faint => 0.19,
         Level::Memory => 0.0,
     };
     let mut mesh = Mesh::default();
@@ -227,46 +243,42 @@ pub fn canvas(
 
     // Gestes.
     let mut completed = false;
-    if resp.drag_started() {
-        st.press = ui
-            .input(|i| i.pointer.press_origin())
-            .or(resp.interact_pointer_pos());
-        st.message = None;
+    for (from, to) in gestures(ui, rect, &mut st.press) {
+        moving = true;
+        if st.finished() {
+            break;
+        }
+        let tol = trace::tolerance(g, st.level, fit.scale);
+        match judge(g, &st.done, fit.local(from), fit.local(to), tol) {
+            Ok((i, precision)) => {
+                st.done[i] = true;
+                st.stamp[i] = now;
+                st.precision += precision;
+                st.row = 0;
+                st.message = None;
+                completed = st.finished();
+            }
+            Err(m) => {
+                st.errors += 1;
+                st.row += 1;
+                st.message = Some(m);
+                st.ghost = Some((gesture_wedge(from, to), now));
+            }
+        }
     }
     let pointer = ui.input(|i| i.pointer.latest_pos());
     if let (Some(from), Some(to)) = (st.press, pointer) {
-        if resp.drag_stopped() {
-            st.press = None;
-            let tol = trace::tolerance(g, st.level, fit.scale);
-            match judge(g, &st.done, fit.local(from), fit.local(to), tol) {
-                Ok((i, precision)) => {
-                    st.done[i] = true;
-                    st.stamp[i] = now;
-                    st.precision += precision;
-                    st.row = 0;
-                    completed = st.finished();
-                }
-                Err(m) => {
-                    st.errors += 1;
-                    st.row += 1;
-                    st.message = Some(m);
-                    st.ghost = Some((gesture_wedge(from, to), now));
-                }
-            }
-            moving = true;
-        } else {
-            let mut mesh = Mesh::default();
-            clay::press(
-                &mut mesh,
-                &gesture_wedge(from, to),
-                Ink::Pressed {
-                    clay: tone.color(),
-                    depth: 0.75,
-                },
-            );
-            painter.add(mesh);
-            stylus(&painter, to, pal);
-        }
+        let mut mesh = Mesh::default();
+        clay::press(
+            &mut mesh,
+            &gesture_wedge(from, to),
+            Ink::Pressed {
+                clay: tone.color(),
+                depth: 0.75,
+            },
+        );
+        painter.add(mesh);
+        stylus(&painter, to, pal);
     } else if resp.hovered()
         && let Some(p) = pointer
     {
@@ -276,6 +288,39 @@ pub fn canvas(
         ui.ctx().request_repaint();
     }
     completed
+}
+
+/// Gestes achevés pendant cette image, du point d'appui au point de relâchement.
+///
+/// On lit les événements un à un : un appui très bref, comme le « toucher pour
+/// cliquer » d'un pavé tactile, peut commencer et finir dans la même image.
+pub fn gestures(ui: &Ui, area: Rect, press: &mut Option<Pos2>) -> Vec<(Pos2, Pos2)> {
+    let mut done = Vec::new();
+    if !ui.is_enabled() {
+        *press = None;
+        return done;
+    }
+    let events = ui.input(|i| i.events.clone());
+    for e in events {
+        if let egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            ..
+        } = e
+        {
+            if pressed {
+                *press = area.contains(pos).then_some(pos);
+            } else if let Some(from) = press.take() {
+                done.push((from, pos));
+            }
+        }
+    }
+    // Un relâchement perdu, hors de la fenêtre par exemple, annule le geste.
+    if !ui.input(|i| i.pointer.primary_down()) {
+        *press = None;
+    }
+    done
 }
 
 /// Empreinte correspondant au geste en cours, coordonnées écran.
@@ -332,17 +377,27 @@ pub fn caption(ui: &mut Ui, st: &TraceState, pal: &Palette) {
     let (done, total) = st.count();
     let (text, color) = match st.message {
         Some(m) => (m.hint().to_owned(), pal.red),
-        None if done == 0 => (
-            match st.level {
-                Level::Guided => {
+        None => {
+            let hook = st
+                .next()
+                .is_some_and(|i| clay::sign_glyph(st.sign).wedges[i].is_press());
+            let text = match st.level {
+                Level::Guided if hook => {
+                    "Un crochet : touchez simplement le point bleu.".to_owned()
+                }
+                Level::Guided if done == 0 => {
                     "Suivez le point bleu : de la tête du clou vers sa pointe.".to_owned()
                 }
-                Level::Faint => "Repassez sur la trace, dans l'ordre que vous voulez.".to_owned(),
-                Level::Memory => "Tracez le signe de mémoire, dans le cadre.".to_owned(),
-            },
-            pal.muted,
-        ),
-        None => (format!("{done} clous sur {total}"), pal.muted),
+                Level::Faint if done == 0 => {
+                    "Repassez sur la trace, dans l'ordre que vous voulez.".to_owned()
+                }
+                Level::Memory if done == 0 => {
+                    "Tracez le signe de mémoire, dans le cadre.".to_owned()
+                }
+                _ => format!("{done} sur {total}"),
+            };
+            (text, pal.muted)
+        }
     };
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
     ui.painter().text(
@@ -358,5 +413,5 @@ pub fn caption(ui: &mut Ui, st: &TraceState, pal: &Palette) {
 pub fn tablet_rect(area: Rect, g: &Glyph) -> Rect {
     let ratio = (g.bounds.width() / g.bounds.height().max(1.0)).clamp(0.9, 1.9);
     let h = area.height().min(area.width() / ratio);
-    Rect::from_center_size(area.center(), vec2(h * ratio, h)).translate(pos2(0.0, 0.0).to_vec2())
+    Rect::from_center_size(area.center(), vec2(h * ratio, h))
 }

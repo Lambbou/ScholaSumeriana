@@ -36,6 +36,8 @@ pub enum Miss {
     Direction,
     /// Rien n'est attendu à cet endroit.
     Place,
+    /// Il ne reste que des crochets, qui se font d'un appui.
+    Press,
 }
 
 impl Miss {
@@ -45,6 +47,7 @@ impl Miss {
             Miss::Backwards => "À l'envers : partez de la tête, large, vers la pointe.",
             Miss::Direction => "Bon départ, mais le clou part dans une autre direction.",
             Miss::Place => "Aucun clou ne commence ici.",
+            Miss::Press => "Un crochet se fait d'un simple appui, au creux de l'angle.",
         }
     }
 }
@@ -79,8 +82,15 @@ pub fn judge(
             continue;
         }
         let off = (from - w.head()).length();
-        if w.is_press() && (short || off <= tolerance && gesture.length() < w.length() * 2.5) {
-            if off <= tolerance * 1.2 {
+        if w.is_press() {
+            // On accepte aussi de suivre une branche du crochet.
+            let near = w
+                .points()
+                .iter()
+                .map(|p| (from - *p).length() + tolerance * 0.35)
+                .fold(off, f32::min);
+            let off = near;
+            if off <= tolerance * 1.2 && gesture.length() < w.width() * 1.3 {
                 let precision = 1.0 - 0.5 * (off / tolerance).min(1.0);
                 // À distance égale, un appui franc désigne plutôt un crochet.
                 let cost = off / tolerance + if short { 0.0 } else { 0.5 };
@@ -119,6 +129,14 @@ pub fn judge(
         } else if (from - w.tail()).length() <= tolerance && (to - w.head()).length() <= tolerance {
             note(0.0, Miss::Backwards);
         }
+    }
+    let only_presses = glyph
+        .wedges
+        .iter()
+        .zip(done)
+        .all(|(w, d)| *d || w.is_press());
+    if only_presses {
+        miss.1 = Miss::Press;
     }
     best.map(|b| (b.1, b.2)).ok_or(miss.1)
 }
@@ -274,6 +292,32 @@ mod tests {
             try_it(w.head() + vec2(900.0, 0.0), w.tail() + vec2(900.0, 0.0)),
             Miss::Place
         );
+    }
+
+    #[test]
+    fn a_hook_accepts_a_tap_or_a_stroke_along_its_arm() {
+        let g = &data().signs[data().sign_by_id("U").unwrap()].glyph;
+        let Wedge::Hook {
+            apex,
+            notch,
+            up,
+            down,
+        } = g.wedges[0]
+        else {
+            panic!("U est un crochet")
+        };
+        let tol = tolerance(g, Level::Guided, 0.4);
+        for (from, to) in [
+            (apex, apex),
+            (notch, notch),
+            (apex, up),
+            (up, apex),
+            (apex, down),
+        ] {
+            assert!(judge(g, &[false], from, to, tol).is_ok(), "{from:?} {to:?}");
+        }
+        let far = apex + vec2(900.0, 0.0);
+        assert_eq!(judge(g, &[false], far, far, tol), Err(Miss::Press));
     }
 
     #[test]
