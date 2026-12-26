@@ -25,7 +25,7 @@ const STOPS: [Stop; 9] = [
         spot: "chapitre",
         screen: Screen::Home,
         title: "Le parcours",
-        text: "Onze chapitres se suivent. Dans chacun, les tablettes claires sont des leçons de trois ou quatre signes, et les tablettes rouges, des textes à lire. Chaque leçon ouvre la suivante.",
+        text: "Onze chapitres se suivent. Dans chacun, les tablettes claires sont des leçons de trois ou quatre signes, et les tablettes rouges, des textes à lire. Une leçon se travaille trois jours différents avant d'ouvrir la suivante : c'est le temps qu'il faut pour retenir.",
     },
     Stop {
         spot: "journee",

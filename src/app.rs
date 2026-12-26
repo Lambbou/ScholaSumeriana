@@ -9,13 +9,14 @@ use eframe::egui::{
 use crate::clay::{Clay, ClayLine, Ink, Tone};
 use crate::data::{data, number_glyph};
 use crate::exercise::Rng;
-use crate::progress::{self, RANKS, Save, today};
+use crate::progress::{self, RANKS, SESSIONS, Save, today};
 use crate::screens::{Reader, Signs, Workshop};
 use crate::session::{Env, Kind, Next, Session};
 use crate::theme::{
     self, Icon, Look, Palette, blend, body, bold, button, icon, label, link, title,
 };
 use crate::tour::{Ask, Tour};
+use crate::voice::Voice;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Screen {
@@ -52,12 +53,17 @@ pub enum Action {
     Reset,
     /// Relancer la visite guidée.
     Tour,
+    /// Ouvrir le guide de prononciation.
+    Sounds,
 }
 
 pub struct App {
     save: Save,
     path: Option<PathBuf>,
     clay: Clay,
+    voice: Voice,
+    /// Guide de prononciation ouvert.
+    guide_open: bool,
     screen: Screen,
     session: Option<Session>,
     signs: Signs,
@@ -91,6 +97,8 @@ impl App {
         let tour = if save.toured { Tour::Off } else { Tour::Offer };
         App {
             tour,
+            voice: Voice::new(path.as_deref().and_then(std::path::Path::parent)),
+            guide_open: false,
             save,
             path,
             clay: Clay::default(),
@@ -116,18 +124,21 @@ impl App {
 
     fn start(&mut self, kind: Kind) {
         let rng = Rng::from_clock();
+        // Sans sortie audio, on ne pose pas de question d'écoute.
+        let voice = self.save.settings.voice && self.voice.ready();
+        self.voice.stop();
         self.session = match kind {
-            Kind::Lesson(l) => Some(Session::lesson(l, &self.save, rng)),
+            Kind::Lesson(l) => Some(Session::lesson(l, &self.save, voice, rng)),
             Kind::Text(t) => Some(Session::text(t, rng)),
             Kind::Review => {
                 let mut due = self.save.due(today());
                 due.truncate(12);
-                (!due.is_empty()).then(|| Session::review(due, &self.save, false, rng))
+                (!due.is_empty()).then(|| Session::review(due, &self.save, false, voice, rng))
             }
             Kind::Practice => {
                 let mut weak = self.save.weakest();
                 weak.truncate(8);
-                (!weak.is_empty()).then(|| Session::review(weak, &self.save, true, rng))
+                (!weak.is_empty()).then(|| Session::review(weak, &self.save, true, voice, rng))
             }
         };
     }
@@ -148,7 +159,13 @@ impl App {
                 self.go(Screen::Read);
                 self.reader.open(t);
             }
-            Action::Save => self.store(),
+            Action::Save => {
+                if !self.save.settings.voice {
+                    self.voice.stop();
+                }
+                self.store();
+            }
+            Action::Sounds => self.guide_open = true,
             Action::Tour => {
                 self.note = None;
                 let ask = self.tour.start();
@@ -197,6 +214,7 @@ impl App {
     }
 
     fn go(&mut self, s: Screen) {
+        self.voice.stop();
         self.screen = s;
     }
 
@@ -277,6 +295,14 @@ impl App {
             theme::install_style(ui.ctx(), &pal);
             self.styled = Some(self.save.settings.appearance);
         }
+        self.voice.set_volume(self.save.settings.volume);
+        if let Some(problem) = self.voice.take_problem() {
+            self.notice = Some(problem);
+        }
+        if self.voice.busy() {
+            // Le mot illuminé suit la voix.
+            ui.ctx().request_repaint();
+        }
         let plain = egui::Frame::new().fill(pal.bg);
         if let Some(mut session) = self.session.take() {
             let next = egui::CentralPanel::default()
@@ -288,6 +314,7 @@ impl App {
                             save: &mut self.save,
                             pal,
                             clay: &mut self.clay,
+                            voice: &mut self.voice,
                         },
                     )
                 })
@@ -298,7 +325,10 @@ impl App {
                     self.store();
                     self.session = Some(session);
                 }
-                Next::Leave => self.store(),
+                Next::Leave => {
+                    self.voice.stop();
+                    self.store();
+                }
                 Next::Then(kind) => {
                     self.store();
                     self.start(kind);
@@ -324,11 +354,15 @@ impl App {
                     save: &mut self.save,
                     pal,
                     clay: &mut self.clay,
+                    voice: &mut self.voice,
                 };
                 if let Some(n) = &self.notice
                     && notice(ui, &pal, n)
                 {
                     self.notice = None;
+                }
+                if self.guide_open && guide(ui, &mut env) {
+                    self.guide_open = false;
                 }
                 match self.screen {
                     Screen::Home => home(ui, &mut env, self.generation, &mut self.note),
@@ -361,6 +395,29 @@ fn notice(ui: &mut Ui, pal: &Palette, text: &str) -> bool {
             .inner
         })
         .inner
+}
+
+/// Guide de prononciation, dans une fenêtre. Vrai quand on la ferme.
+fn guide(ui: &Ui, env: &mut Env) -> bool {
+    let pal = env.pal;
+    let modal = egui::Modal::new(egui::Id::unique("guide-des-sons"))
+        .frame(
+            egui::Frame::new()
+                .fill(pal.panel)
+                .stroke(Stroke::new(1.0, pal.line))
+                .corner_radius(14)
+                .inner_margin(28),
+        )
+        .show(ui.ctx(), |ui| {
+            ui.set_width(760.0);
+            label(ui, "Prononcer le sumérien", title(34.0), pal.text);
+            egui::ScrollArea::vertical()
+                .max_height(ui.ctx().content_rect().height() * 0.66)
+                .show(ui, |ui| crate::session::sound_guide(ui, env));
+            ui.add_space(8.0);
+            button(ui, &pal, "Fermer", Look::Primary).clicked()
+        });
+    modal.inner || modal.should_close()
 }
 
 // ───────────────────────── Accueil ─────────────────────────
@@ -430,6 +487,10 @@ fn hero(ui: &mut Ui, env: &mut Env, action: &mut Action) {
     ui.painter().rect_filled(left, r, pal.panel);
     // Un texte du chapitre précédent passe avant la leçon suivante.
     let text = env.save.unread();
+    let due = env.save.due(day).len();
+    // La leçon en cours a déjà été travaillée aujourd'hui : la suite est pour demain.
+    let resting = next < data().lessons.len() && env.save.worked_on(next, day);
+    let follow_up = env.save.follow_ups(day).first().copied();
     let (kicker, head, sub, go, kind) = if let Some(t) = text {
         let x = &data().texts[t];
         (
@@ -439,14 +500,65 @@ fn hero(ui: &mut Ui, env: &mut Env, action: &mut Action) {
             "Déchiffrer",
             Some(Kind::Text(t)),
         )
+    } else if resting || next >= data().lessons.len() && follow_up.is_some() {
+        // Rien de neuf aujourd'hui : on consolide, on révise ou on s'exerce.
+        let (go, kind) = match follow_up {
+            Some(l) => ("Consolider", Kind::Lesson(l)),
+            None if due > 0 => ("Réviser", Kind::Review),
+            None => ("S'entraîner", Kind::Practice),
+        };
+        let sub = match (follow_up, due) {
+            (Some(l), _) => format!(
+                "En attendant, une reprise de « {} » est la bienvenue.",
+                data().lessons[l].title
+            ),
+            (None, 0) => {
+                "En attendant, vous pouvez reprendre vos signes les plus fragiles.".to_owned()
+            }
+            (None, _) => "En attendant, quelques signes demandent à être ravivés.".to_owned(),
+        };
+        if resting {
+            let l = &data().lessons[next];
+            (
+                format!(
+                    "{} · séance {} sur {SESSIONS} faite",
+                    l.title,
+                    env.save.sessions(next)
+                ),
+                "La suite demain".to_owned(),
+                sub,
+                go,
+                Some(kind),
+            )
+        } else {
+            (
+                "Parcours achevé".to_owned(),
+                "Pour ne rien oublier".to_owned(),
+                sub,
+                go,
+                Some(kind),
+            )
+        }
     } else if next < data().lessons.len() {
         let l = &data().lessons[next];
         let u = &data().units[l.unit];
+        let done = env.save.sessions(next);
         (
             format!("Chapitre {} · Leçon {}", l.unit + 1, l.rank + 1),
             l.title.clone(),
-            u.title.clone(),
-            if next == 0 { "Commencer" } else { "Continuer" },
+            if done > 0 {
+                format!(
+                    "Séance {} sur {SESSIONS} : retrouvez ces signes de mémoire.",
+                    done + 1
+                )
+            } else {
+                u.title.clone()
+            },
+            match (next, done) {
+                (0, 0) => "Commencer",
+                (_, 0) => "Continuer",
+                _ => "Reprendre la leçon",
+            },
             Some(Kind::Lesson(next)),
         )
     } else {
@@ -586,25 +698,33 @@ fn hero(ui: &mut Ui, env: &mut Env, action: &mut Action) {
         bold(17.0),
         pal.text,
     );
-    let due = env.save.due(day).len();
     let mut below = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(
         pos2(right.left() + 30.0, y + 20.0),
         right.max - vec2(10.0, 6.0),
     )));
-    match due {
-        0 => {
-            let rank = RANKS[env.save.rank()];
-            let mut job = theme::gloss_job(rank.0, rank.1, 20.0, pal.text, pal.muted, env.eng());
-            job.wrap.max_width = below.available_width();
-            below.label(job);
-        }
-        n => {
-            let s = if n > 1 { "s" } else { "" };
-            if link(&mut below, &pal, &format!("Réviser {n} signe{s}")).clicked() {
+    let again = follow_up.filter(|_| !resting);
+    if again.is_none() && due == 0 {
+        let rank = RANKS[env.save.rank()];
+        let mut job = theme::gloss_job(rank.0, rank.1, 20.0, pal.text, pal.muted, env.eng());
+        job.wrap.max_width = below.available_width();
+        below.label(job);
+    }
+    below.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 22.0;
+        if due > 0 {
+            let s = if due > 1 { "s" } else { "" };
+            if link(ui, &pal, &format!("Réviser {due} signe{s}")).clicked() {
                 *action = Action::Start(Kind::Review);
             }
         }
-    }
+        if let Some(l) = again
+            && link(ui, &pal, "Consolider une leçon")
+                .on_hover_text(&data().lessons[l].title)
+                .clicked()
+        {
+            *action = Action::Start(Kind::Lesson(l));
+        }
+    });
 }
 
 /// Un chapitre, présenté comme un registre de l'Étendard d'Ur.
@@ -695,9 +815,9 @@ fn tile_response(ui: &Ui, rect: Rect, key: (&str, usize), open: bool, name: Stri
             .clicked()
     } else {
         resp.on_hover_text(if key.0 == "texte" {
-            "S'ouvre après les leçons du chapitre"
+            "S'ouvre quand les leçons du chapitre sont acquises"
         } else {
-            "S'ouvre après la leçon précédente"
+            "S'ouvre quand la leçon précédente a été travaillée trois jours différents"
         });
         false
     };
@@ -708,17 +828,23 @@ fn lesson_tile(ui: &Ui, env: &mut Env, rect: Rect, lesson: usize, action: &mut A
     let pal = env.pal;
     let l = &data().lessons[lesson];
     let open = env.save.lesson_open(lesson);
-    let next = lesson == env.save.next_lesson();
+    let day = today();
+    let next = lesson == env.save.next_lesson() && !env.save.worked_on(lesson, day);
     let (clicked, hover) = tile_response(
         ui,
         rect,
         ("leçon", lesson),
         open,
         format!(
-            "Chapitre {}, leçon {} : {}",
+            "Chapitre {}, leçon {} : {}{}",
             l.unit + 1,
             l.rank + 1,
-            l.title
+            l.title,
+            match env.save.sessions(lesson) {
+                0 => String::new(),
+                n if n < SESSIONS => format!(" (séance {n}/{SESSIONS} faite)"),
+                _ => format!(" (acquise, {SESSIONS}/{SESSIONS})"),
+            }
         ),
     );
     let r = rect.translate(vec2(0.0, -3.0 * hover));
@@ -747,6 +873,30 @@ fn lesson_tile(ui: &Ui, env: &mut Env, rect: Rect, lesson: usize, action: &mut A
     }
     let c = pos2(rect.center().x, rect.bottom() + 19.0);
     match env.save.lessons.get(&lesson) {
+        Some(_) if !env.save.acquired(lesson) => {
+            // Séances faites, et quand revenir.
+            let when = if env.save.worked_on(lesson, day) {
+                "demain"
+            } else {
+                "à reprendre"
+            };
+            ui.painter().text(
+                c,
+                Align2::CENTER_CENTER,
+                format!("{}/{SESSIONS} · {when}", env.save.sessions(lesson)),
+                bold(15.0),
+                if next { pal.gold } else { pal.muted },
+            );
+        }
+        Some(_) if env.save.follow_ups(day).contains(&lesson) => {
+            ui.painter().text(
+                c,
+                Align2::CENTER_CENTER,
+                "À consolider",
+                bold(15.0),
+                pal.gold,
+            );
+        }
         Some(&n) => theme::stars(ui.painter(), &pal, c, 7.5, n),
         None if open => {
             ui.painter().text(

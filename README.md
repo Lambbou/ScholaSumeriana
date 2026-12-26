@@ -11,6 +11,8 @@ On commence par un clou vertical. Au bout du troisième chapitre, on lit en enti
 - **106 signes** en 11 chapitres, avec leurs valeurs logographiques, phonétiques et déterminatives, leur origine et les signes à ne pas confondre.
 - **Le tracé, clou par clou.** On pose la tête du clou et on glisse jusqu'à la pointe ; on appuie simplement pour un crochet. Trois niveaux : guidé, estompé, de mémoire. À la souris, au pavé tactile ou au stylet.
 - **19 textes.** Le premier est un exercice, les 18 autres sont authentiques et référencés au CDLI : briques, sceaux de scribes, dédicaces, reçus d'orge.
+- **Une voix** : chaque signe, mot et texte s'écoute, avec le mot en cours illuminé. Des exercices demandent de reconnaître un son ou de lire à voix haute. Voir [docs/voix.md](docs/voix.md).
+- **Trois jours par leçon** : une leçon se travaille trois jours différents avant d'ouvrir la suivante. Les deuxième et troisième séances se font de mémoire, et deux reprises sont proposées dans les deux semaines qui suivent.
 - **Un guide à chaque pas** : une visite de l'application au premier démarrage, puis, pour chaque leçon, une présentation de ce qu'on va voir et un résumé de ce qu'il faut retenir.
 - **La révision espacée.** Chaque signe revient au moment où il commence à s'effacer.
 - **Un atelier** pour s'exercer librement. En « argile libre », l'application reconnaît le signe que vous dessinez.
@@ -33,7 +35,7 @@ Il faut [Rust](https://rustup.rs) 1.95 ou plus récent. La première compilation
 Le script installe le programme avec `cargo`, puis l'ajoute au menu des applications. Si la compilation réclame des bibliothèques système (Debian, Ubuntu) :
 
 ```bash
-sudo apt install build-essential pkg-config libxkbcommon-x11-0 libwayland-client0
+sudo apt install build-essential pkg-config libasound2-dev libxkbcommon-x11-0 libwayland-client0
 ```
 
 ### Windows
@@ -102,4 +104,5 @@ Le code est sous licence MIT.
 - Valeurs des signes : [Oracc Sign List](https://github.com/oracc/osl), CC0.
 - Textes : [MTAAC Gold Corpus](https://github.com/cdli-gh/mtaac_gold_corpus), CC0, en partie dérivé d'[ETCSRI](http://oracc.museum.upenn.edu/etcsri/) (G. Zólyomi, B. Tanos, S. Sövegjártó).
 - Tracés : dérivés de [Noto Sans Cuneiform](https://github.com/notofonts/cuneiform), SIL Open Font License 1.1. `data/strokes.json` reste sous cette licence.
+- Voix : sons produits avec la voix Piper [cy_GB-bu_tts-medium](https://huggingface.co/rhasspy/piper-voices), entraînée sur les corpus de l'unité des technologies de la langue de l'université de Bangor (techiaith), licence CC-BY. Ce modèle a été affiné à partir de la voix anglaise « lessac », dont le corpus d'origine a ses propres conditions : à vérifier avant tout usage commercial.
 - Polices : Noto Sans Cuneiform, Gentium Plus, Alegreya Sans et Cormorant Garamond, SIL Open Font License 1.1. Les licences sont dans `assets/fonts/`.

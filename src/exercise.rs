@@ -3,8 +3,10 @@
 use std::collections::HashSet;
 
 use crate::data::{Mark, Phrase, Role, data};
+use crate::phonetics;
 use crate::progress::Save;
 use crate::trace::Level;
+use crate::voice::Say;
 
 /// Petit générateur pseudo-aléatoire (xorshift64*), suffisant pour mélanger.
 #[derive(Clone)]
@@ -61,11 +63,15 @@ pub enum Prompt {
     /// Sens en français.
     Sense(String),
     Number(u32),
+    /// Son à reconnaître.
+    Sound(Say),
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Opt {
     Sign(usize),
+    /// Mot écrit en cunéiforme.
+    Word(usize),
     Translit(String),
     Text(String),
 }
@@ -81,12 +87,19 @@ pub struct Choice {
     pub about: Vec<usize>,
     /// Phrase affichée après la réponse.
     pub explain: String,
+    /// Ce que l'on fait entendre après la réponse.
+    pub say: Option<Say>,
 }
 
 #[derive(Clone, Debug)]
 pub enum Step {
     /// Présentation d'une leçon.
     Opening(usize),
+    /// Reprise d'une leçon déjà vue ; `session` est le rang de la séance.
+    Return {
+        lesson: usize,
+        session: usize,
+    },
     /// Point de lecture d'un chapitre.
     Note(usize),
     /// Présentation d'un signe nouveau.
@@ -105,12 +118,33 @@ pub enum Step {
     },
     /// Taper la lecture d'un signe au clavier.
     Type(usize),
+    /// Guide de prononciation.
+    Sounds,
+    /// Lire un mot à voix haute, puis se comparer au modèle.
+    Aloud(usize),
 }
 
 impl Step {
     /// Une étape notée peut être réussie ou ratée.
     pub fn graded(&self) -> bool {
-        !matches!(self, Step::Opening(_) | Step::Note(_) | Step::Intro(_))
+        !matches!(
+            self,
+            Step::Opening(_)
+                | Step::Return { .. }
+                | Step::Note(_)
+                | Step::Intro(_)
+                | Step::Sounds
+                | Step::Aloud(_)
+        )
+    }
+
+    /// L'étape n'a de sens que si l'on entend la voix.
+    pub fn needs_voice(&self) -> bool {
+        match self {
+            Step::Aloud(_) => true,
+            Step::Choice(c) => matches!(c.prompt, Prompt::Sound(_)),
+            _ => false,
+        }
     }
 }
 
@@ -206,6 +240,7 @@ pub fn sign_to_reading(rng: &mut Rng, sign: usize, known: &[usize]) -> Choice {
         answer,
         about: vec![sign],
         explain: describe(sign),
+        say: Some(sign_sound(sign)),
     }
 }
 
@@ -227,6 +262,7 @@ pub fn sign_to_sense(rng: &mut Rng, sign: usize, known: &[usize]) -> Option<Choi
         answer,
         about: vec![sign],
         explain: describe(sign),
+        say: Some(sign_sound(sign)),
     })
 }
 
@@ -234,6 +270,7 @@ pub fn reading_to_sign(rng: &mut Rng, sign: usize, known: &[usize]) -> Choice {
     let s = &data().signs[sign];
     let readings = s.readings();
     let reading = (*rng.pick(&readings)).to_owned();
+    let sound = phonetics::reading(&reading);
     let sense = s.logs.iter().find(|l| l.0 == reading).map(|l| l.1.clone());
     let wrong = rivals(rng, sign, known)
         .into_iter()
@@ -254,6 +291,7 @@ pub fn reading_to_sign(rng: &mut Rng, sign: usize, known: &[usize]) -> Choice {
         options,
         answer,
         about: vec![sign],
+        say: Some(Say::Sound(sound)),
     }
 }
 
@@ -278,6 +316,7 @@ pub fn sense_to_sign(rng: &mut Rng, sign: usize, known: &[usize]) -> Option<Choi
         answer,
         about: vec![sign],
         explain: describe(sign),
+        say: Some(sign_sound(sign)),
     })
 }
 
@@ -337,6 +376,7 @@ pub fn role_question(rng: &mut Rng, word: usize) -> Option<Choice> {
         answer: roles.iter().position(|r| *r == piece.role)?,
         about: vec![sign],
         explain,
+        say: Some(Say::Phrase(w.phrase.clone())),
     })
 }
 
@@ -382,6 +422,7 @@ pub fn word_to_sense(rng: &mut Rng, word: usize) -> Choice {
         answer,
         about: w.phrase.signs(),
         explain: word_explain(word),
+        say: Some(Say::Phrase(w.phrase.clone())),
     }
 }
 
@@ -417,6 +458,7 @@ pub fn word_to_translit(rng: &mut Rng, word: usize) -> Choice {
         answer,
         about: own,
         explain: word_explain(word),
+        say: Some(Say::Phrase(w.phrase.clone())),
     }
 }
 
@@ -436,6 +478,65 @@ pub fn build_word(rng: &mut Rng, word: usize, known: &[usize]) -> Option<Step> {
     tiles.extend(decoys);
     rng.shuffle(&mut tiles);
     Some(Step::Build { word, tiles })
+}
+
+/// Lecture de référence d'un signe, telle qu'on l'entend.
+pub fn sign_sound(sign: usize) -> Say {
+    Say::Sound(phonetics::reading(data().signs[sign].main_reading()))
+}
+
+/// Écouter une lecture, retrouver son signe.
+pub fn sound_to_sign(rng: &mut Rng, sign: usize, known: &[usize]) -> Choice {
+    let sound = phonetics::reading(data().signs[sign].main_reading());
+    // À l'oreille, les indices disparaissent : on écarte tous les homophones.
+    let same = |r: usize| {
+        let s = &data().signs[r];
+        s.readings()
+            .into_iter()
+            .chain(s.values.iter().map(String::as_str))
+            .any(|v| phonetics::reading(v) == sound)
+    };
+    let wrong = rivals(rng, sign, known)
+        .into_iter()
+        .filter(|&r| !same(r))
+        .map(Opt::Sign)
+        .collect();
+    let (options, answer) = mix(rng, Opt::Sign(sign), wrong);
+    Choice {
+        ask: "Quel signe entendez-vous ?",
+        prompt: Prompt::Sound(sign_sound(sign)),
+        options,
+        answer,
+        about: vec![sign],
+        explain: describe(sign),
+        say: Some(sign_sound(sign)),
+    }
+}
+
+/// Écouter un mot, retrouver son écriture.
+pub fn sound_to_word(rng: &mut Rng, word: usize) -> Choice {
+    let w = &data().words[word];
+    let sound = phonetics::phrase(&w.phrase);
+    let mut pool = words_until(w.lesson.max(5));
+    rng.shuffle(&mut pool);
+    // Des mots de longueur voisine, pour qu'il faille vraiment écouter.
+    let length = w.phrase.signs().len();
+    pool.sort_by_key(|&o| data().words[o].phrase.signs().len().abs_diff(length));
+    let wrong = pool
+        .into_iter()
+        .filter(|&o| phonetics::phrase(&data().words[o].phrase) != sound)
+        .map(Opt::Word)
+        .collect();
+    let (options, answer) = mix(rng, Opt::Word(word), wrong);
+    Choice {
+        ask: "Quel mot entendez-vous ?",
+        prompt: Prompt::Sound(Say::Phrase(w.phrase.clone())),
+        options,
+        answer,
+        about: w.phrase.signs(),
+        explain: word_explain(word),
+        say: Some(Say::Phrase(w.phrase.clone())),
+    }
 }
 
 pub fn number_question(rng: &mut Rng, max: u32) -> Choice {
@@ -487,6 +588,7 @@ pub fn number_question(rng: &mut Rng, max: u32) -> Choice {
         } else {
             format!("{} = {value}.", parts.join(" + "))
         },
+        say: None,
     }
 }
 
@@ -537,7 +639,8 @@ fn pairs(rng: &mut Rng, first: &[usize], known: &[usize], count: usize) -> Step 
     Step::Match(out)
 }
 
-pub fn lesson(rng: &mut Rng, lesson: usize, save: &Save) -> Vec<Step> {
+/// `voice` : la voix est active, on peut poser des questions d'écoute.
+pub fn lesson(rng: &mut Rng, lesson: usize, save: &Save, voice: bool) -> Vec<Step> {
     let l = &data().lessons[lesson];
     let unit = &data().units[l.unit];
     let mut known = save.known();
@@ -571,10 +674,18 @@ pub fn lesson(rng: &mut Rng, lesson: usize, save: &Save) -> Vec<Step> {
     if l.rank == note_at {
         steps.push(Step::Note(l.unit));
     }
+    if lesson == 0 {
+        steps.push(Step::Sounds);
+    }
 
     let mut practice = Vec::new();
+    let by_ear = *rng.pick(&l.signs);
     for &s in &l.signs {
-        practice.push(Step::Choice(reading_to_sign(rng, s, &known)));
+        practice.push(Step::Choice(if voice && s == by_ear {
+            sound_to_sign(rng, s, &known)
+        } else {
+            reading_to_sign(rng, s, &known)
+        }));
         if let Some(c) = sign_to_sense(rng, s, &known) {
             practice.push(Step::Choice(c));
         }
@@ -589,6 +700,19 @@ pub fn lesson(rng: &mut Rng, lesson: usize, save: &Save) -> Vec<Step> {
             _ => build_word(rng, w, &known).unwrap_or(Step::Choice(word_to_sense(rng, w))),
         };
         practice.push(step);
+    }
+    if voice {
+        // Le mot le plus long est le plus intéressant à dire.
+        if let Some(&w) = new_words
+            .iter()
+            .max_by_key(|&&w| data().words[w].phrase.pieces.len())
+        {
+            practice.push(Step::Aloud(w));
+        }
+        if new_words.len() > 1 {
+            let w = *rng.pick(&new_words);
+            practice.push(Step::Choice(sound_to_word(rng, w)));
+        }
     }
     if let Some(c) = new_words.iter().find_map(|&w| role_question(rng, w)) {
         practice.push(Step::Choice(c));
@@ -626,14 +750,87 @@ pub fn lesson(rng: &mut Rng, lesson: usize, save: &Save) -> Vec<Step> {
     steps
 }
 
+/// Deuxième séance d'une leçon et suivantes : plus de présentation ni de modèle,
+/// l'élève retrouve lui-même ce qu'il a vu. C'est l'effort de rappel qui ancre.
+pub fn return_to(
+    rng: &mut Rng,
+    lesson: usize,
+    session: usize,
+    save: &Save,
+    voice: bool,
+) -> Vec<Step> {
+    let l = &data().lessons[lesson];
+    let known = save.known();
+    let second = session <= 2;
+    let mut practice = Vec::new();
+    for &s in &l.signs {
+        practice.push(if second {
+            Step::Choice(sign_to_reading(rng, s, &known))
+        } else {
+            Step::Type(s)
+        });
+        practice.push(Step::Trace {
+            sign: s,
+            // Les signes les plus chargés gardent une trace à la deuxième séance.
+            level: if second && data().signs[s].glyph.wedges.len() > 8 {
+                Level::Faint
+            } else {
+                Level::Memory
+            },
+        });
+        if voice {
+            practice.push(Step::Choice(sound_to_sign(rng, s, &known)));
+        } else {
+            practice.push(Step::Choice(reading_to_sign(rng, s, &known)));
+        }
+        if let Some(c) = sense_to_sign(rng, s, &known) {
+            practice.push(Step::Choice(c));
+        }
+    }
+    // Les mots de la leçon, complétés par des mots plus anciens qui en reprennent les signes.
+    let mut words: Vec<usize> = (0..data().words.len())
+        .filter(|&w| data().words[w].lesson == lesson)
+        .collect();
+    rng.shuffle(&mut words);
+    let mut older: Vec<usize> = (0..data().words.len())
+        .filter(|&w| {
+            let word = &data().words[w];
+            word.lesson < lesson && word.phrase.signs().iter().any(|s| l.signs.contains(s))
+        })
+        .collect();
+    rng.shuffle(&mut older);
+    words.extend(older);
+    for (i, &w) in words.iter().take(5).enumerate() {
+        let step = match (i + session) % 4 {
+            0 => Step::Choice(word_to_translit(rng, w)),
+            1 if voice => Step::Aloud(w),
+            2 if voice => Step::Choice(sound_to_word(rng, w)),
+            _ => build_word(rng, w, &known).unwrap_or(Step::Choice(word_to_sense(rng, w))),
+        };
+        practice.push(step);
+    }
+    if l.unit == 0 || l.unit == 7 {
+        practice.push(Step::Choice(number_question(
+            rng,
+            if l.unit == 0 { 59 } else { 199 },
+        )));
+    }
+    rng.shuffle(&mut practice);
+    let mut steps = vec![Step::Return { lesson, session }];
+    steps.push(pairs(rng, &l.signs, &known, 4.min(known.len())));
+    steps.extend(practice);
+    steps
+}
+
 /// Révision des signes donnés ; l'exercice durcit avec la solidité du souvenir.
-pub fn review(rng: &mut Rng, signs: &[usize], save: &Save) -> Vec<Step> {
+pub fn review(rng: &mut Rng, signs: &[usize], save: &Save, voice: bool) -> Vec<Step> {
     let known = save.known();
     let mut steps = Vec::new();
     for &s in signs {
         let strength = save.card(s).map_or(0, |c| c.strength());
         let small = data().signs[s].glyph.wedges.len() <= 9;
         let step = match (strength, rng.below(4)) {
+            (0..=1, 0) if voice => Step::Choice(sound_to_sign(rng, s, &known)),
             (0..=1, 0) => Step::Choice(reading_to_sign(rng, s, &known)),
             (0..=1, 1) => sign_to_sense(rng, s, &known).map_or(Step::Type(s), Step::Choice),
             (0..=1, 2) if small => Step::Trace {
@@ -647,6 +844,7 @@ pub fn review(rng: &mut Rng, signs: &[usize], save: &Save) -> Vec<Step> {
                 level: Level::Memory,
             },
             (_, 2) => sense_to_sign(rng, s, &known).map_or(Step::Type(s), Step::Choice),
+            _ if voice && rng.below(2) == 0 => Step::Choice(sound_to_sign(rng, s, &known)),
             _ => Step::Choice(reading_to_sign(rng, s, &known)),
         };
         steps.push(step);
@@ -668,6 +866,11 @@ pub fn review(rng: &mut Rng, signs: &[usize], save: &Save) -> Vec<Step> {
             _ => Step::Choice(word_to_sense(rng, w)),
         };
         steps.push(step);
+    }
+    if voice && let Some(&w) = words.last() {
+        steps.push(Step::Aloud(w));
+        let w = *rng.pick(&words);
+        steps.push(Step::Choice(sound_to_word(rng, w)));
     }
     if signs.len() >= 6 {
         steps.push(Step::Choice(number_question(
@@ -759,6 +962,7 @@ pub fn line_question(rng: &mut Rng, text: usize, line: usize) -> Choice {
             clean_gloss(&l.fr),
             l.note.as_deref().unwrap_or_default()
         ),
+        say: Some(Say::Phrase(l.phrase.clone())),
     }
 }
 
@@ -796,6 +1000,15 @@ mod tests {
             match (&c.prompt, o) {
                 (Prompt::Reading { text, .. }, Opt::Sign(s)) => {
                     assert!(!data().signs[*s].can_read(text), "{c:?}");
+                }
+                (Prompt::Sound(Say::Sound(x)), Opt::Sign(s)) => {
+                    for r in data().signs[*s].readings() {
+                        assert_ne!(phonetics::reading(r), *x, "{c:?}");
+                    }
+                }
+                (Prompt::Sound(Say::Phrase(p)), Opt::Word(w)) => {
+                    let other = phonetics::phrase(&data().words[*w].phrase);
+                    assert_ne!(phonetics::phrase(p), other, "{c:?}");
                 }
                 (Prompt::Sign(s), Opt::Translit(r)) => {
                     assert!(!data().signs[*s].can_read(r), "{c:?}");
@@ -836,20 +1049,31 @@ mod tests {
             let mut rng = Rng::new(seed);
             let mut save = Save::default();
             for l in 0..data().lessons.len() {
-                let steps = lesson(&mut rng, l, &save);
+                let voice = seed % 2 == 0;
+                let steps = lesson(&mut rng, l, &save, voice);
+                assert_eq!(voice, steps.iter().any(Step::needs_voice));
                 check_steps(&steps);
                 assert!(
-                    (13..=35).contains(&steps.len()),
+                    (13..=38).contains(&steps.len()),
                     "leçon {l} : {}",
                     steps.len()
                 );
                 for &s in &data().lessons[l].signs {
                     save.learn(s, today());
                 }
+                for session in 2..=4 {
+                    let again = return_to(&mut rng, l, session, &save, voice);
+                    check_steps(&again);
+                    assert!(
+                        (11..=26).contains(&again.len()),
+                        "reprise {l} : {}",
+                        again.len()
+                    );
+                }
                 let mut pool = save.known();
                 rng.shuffle(&mut pool);
                 pool.truncate(12);
-                check_steps(&review(&mut rng, &pool, &save));
+                check_steps(&review(&mut rng, &pool, &save, voice));
             }
         }
     }

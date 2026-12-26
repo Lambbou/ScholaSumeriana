@@ -70,6 +70,12 @@ pub struct Settings {
     pub goal: u32,
     /// Réduire les animations.
     pub calm: bool,
+    /// Lecture à voix haute.
+    pub voice: bool,
+    /// Lire d'office les signes présentés et les bonnes réponses.
+    pub auto_voice: bool,
+    /// Volume de la voix, de 0 à 1.
+    pub volume: f32,
 }
 
 impl Default for Settings {
@@ -79,8 +85,26 @@ impl Default for Settings {
             eng: false,
             goal: 40,
             calm: false,
+            voice: true,
+            auto_voice: true,
+            volume: 0.65,
         }
     }
+}
+
+/// Nombre de jours différents où une leçon doit être travaillée avant que la
+/// suivante ne s'ouvre.
+pub const SESSIONS: usize = 3;
+/// Reprises proposées ensuite, en jours après la troisième séance.
+const FOLLOW_UPS: [u64; 2] = [7, 14];
+
+/// Jours où une leçon a été travaillée jusqu'au bout.
+#[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct LessonLog {
+    pub days: BTreeSet<NaiveDate>,
+    /// Leçon faite avant l'arrivée de la règle des trois jours : elle est acquise.
+    pub earlier: bool,
 }
 
 /// Nom de scribe choisi par l'élève : un préfixe et une divinité.
@@ -124,6 +148,7 @@ pub struct Save {
     pub cards: BTreeMap<String, Card>,
     /// Leçon → meilleur nombre d'étoiles.
     pub lessons: BTreeMap<usize, u8>,
+    pub logs: BTreeMap<usize, LessonLog>,
     /// Texte → meilleur nombre d'étoiles.
     pub texts: BTreeMap<String, u8>,
     /// Date → orge gagnée ce jour-là.
@@ -370,15 +395,75 @@ impl Save {
         RANKS.iter().rposition(|r| self.xp >= r.2).unwrap_or(0)
     }
 
-    /// Première leçon qui reste à faire.
+    /// Note qu'une leçon a été travaillée ce jour-là. Deux séances le même jour
+    /// n'en font qu'une.
+    pub fn log_lesson(&mut self, lesson: usize, day: NaiveDate) {
+        self.logs.entry(lesson).or_default().days.insert(day);
+    }
+
+    /// Nombre de jours différents où la leçon a été travaillée.
+    pub fn sessions(&self, lesson: usize) -> usize {
+        self.logs.get(&lesson).map_or(0, |l| l.days.len())
+    }
+
+    pub fn worked_on(&self, lesson: usize, day: NaiveDate) -> bool {
+        self.logs
+            .get(&lesson)
+            .is_some_and(|l| l.days.contains(&day))
+    }
+
+    /// Leçon vue assez de fois pour que la suivante s'ouvre.
+    pub fn acquired(&self, lesson: usize) -> bool {
+        self.logs
+            .get(&lesson)
+            .is_some_and(|l| l.earlier || l.days.len() >= SESSIONS)
+    }
+
+    /// Première leçon qui n'est pas encore acquise.
     pub fn next_lesson(&self) -> usize {
         (0..data().lessons.len())
-            .find(|l| !self.lessons.contains_key(l))
+            .find(|&l| !self.acquired(l))
             .unwrap_or(data().lessons.len())
     }
 
     pub fn lesson_open(&self, lesson: usize) -> bool {
         lesson <= self.next_lesson()
+    }
+
+    /// Leçons acquises dont une reprise est due, la plus en retard d'abord.
+    pub fn follow_ups(&self, today: NaiveDate) -> Vec<usize> {
+        let mut due: Vec<(NaiveDate, usize)> = Vec::new();
+        for (&lesson, log) in &self.logs {
+            let Some(third) = log.days.iter().nth(SESSIONS - 1) else {
+                continue;
+            };
+            // Ne comptent comme reprises que les séances nettement postérieures.
+            let done = log
+                .days
+                .iter()
+                .filter(|d| (**d - *third).num_days() >= 5)
+                .count();
+            if let Some(wait) = FOLLOW_UPS.get(done)
+                && let Some(when) = third.checked_add_days(chrono::Days::new(*wait))
+                && when <= today
+                && !log.days.contains(&today)
+            {
+                due.push((when, lesson));
+            }
+        }
+        due.sort();
+        due.into_iter().map(|d| d.1).collect()
+    }
+
+    /// Reprend une progression d'avant la règle des trois jours : ce qui était
+    /// ouvert le reste.
+    fn adopt_earlier_lessons(&mut self) {
+        for &l in self.lessons.keys() {
+            self.logs.entry(l).or_insert(LessonLog {
+                days: BTreeSet::new(),
+                earlier: true,
+            });
+        }
     }
 
     /// Texte ouvert mais pas encore lu.
@@ -387,10 +472,10 @@ impl Save {
             .find(|&t| self.text_open(t) && !self.texts.contains_key(&data().texts[t].id))
     }
 
-    /// Un texte s'ouvre quand toutes les leçons de son chapitre sont faites.
+    /// Un texte s'ouvre quand toutes les leçons de son chapitre sont acquises.
     pub fn text_open(&self, text: usize) -> bool {
         let unit = &data().units[data().texts[text].unit];
-        unit.lessons.iter().all(|l| self.lessons.contains_key(l))
+        unit.lessons.iter().all(|&l| self.acquired(l))
     }
 
     /// Attribue les sceaux mérités et renvoie les nouveaux.
@@ -429,8 +514,11 @@ pub fn load(path: &Path) -> (Save, Option<String>) {
             );
         }
     };
-    match serde_json::from_str(&text) {
-        Ok(s) => (s, None),
+    match serde_json::from_str::<Save>(&text) {
+        Ok(mut s) => {
+            s.adopt_earlier_lessons();
+            (s, None)
+        }
         Err(_) => {
             let aside = path.with_extension(format!("abime-{}.json", Local::now().timestamp()));
             let message = match fs::rename(path, &aside) {
@@ -515,8 +603,46 @@ mod tests {
         for l in 0..3 {
             assert!(!s.text_open(0));
             s.lessons.insert(l, 3);
+            for d in 1..=3 {
+                assert!(!s.lesson_open(l + 1), "leçon {l}, jour {d}");
+                s.log_lesson(l, day(d));
+                // Recommencer le même jour ne fait pas avancer.
+                s.log_lesson(l, day(d));
+            }
         }
         assert!(s.lesson_open(3) && s.text_open(0) && !s.text_open(1));
+    }
+
+    #[test]
+    fn two_follow_ups_come_in_the_next_two_weeks() {
+        let mut s = Save::default();
+        // Trois jours, pas forcément consécutifs.
+        for d in [1, 2, 5] {
+            s.log_lesson(0, day(d));
+        }
+        assert!(s.follow_ups(day(11)).is_empty());
+        assert_eq!(s.follow_ups(day(12)), [0]);
+        s.log_lesson(0, day(12));
+        assert!(s.follow_ups(day(12)).is_empty());
+        assert!(s.follow_ups(day(18)).is_empty());
+        assert_eq!(s.follow_ups(day(19)), [0]);
+        s.log_lesson(0, day(20));
+        assert!(s.follow_ups(day(31)).is_empty());
+    }
+
+    #[test]
+    fn earlier_progress_is_not_locked_again() {
+        let dir = std::env::temp_dir().join(format!("schola-avant-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("progression.json");
+        fs::write(&path, r#"{"lessons":{"0":3,"1":2},"xp":80}"#).unwrap();
+        let (mut s, _) = load(&path);
+        assert_eq!(s.next_lesson(), 2);
+        assert!(s.follow_ups(day(30)).is_empty());
+        // Refaire une ancienne leçon ne la rouvre pas à moitié.
+        s.log_lesson(0, day(1));
+        assert_eq!(s.next_lesson(), 2);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
