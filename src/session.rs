@@ -100,6 +100,8 @@ pub struct Report {
 
 enum Phase {
     Play,
+    /// Résumé de la leçon.
+    Recap,
     /// Lecture d'ensemble du texte déchiffré.
     Reveal,
     Report(Report),
@@ -256,6 +258,12 @@ impl Session {
             pos2(full.right() - 32.0, full.bottom() - foot),
         );
         match self.phase {
+            Phase::Recap => {
+                if self.recap(ui, env) {
+                    self.finish(env);
+                    next = Next::Saved;
+                }
+            }
             Phase::Reveal => {
                 if self.reveal(ui, area, env) {
                     self.finish(env);
@@ -340,6 +348,7 @@ impl Session {
         )));
         let ui = &mut child;
         let out = match &item.step {
+            Step::Opening(lesson) => self.opening(ui, *lesson, env),
             Step::Note(unit) => self.note(ui, *unit, env),
             Step::Intro(sign) => self.intro(ui, area, *sign, env),
             Step::Trace { sign, level } => self.trace(ui, area, *sign, *level, env, locked),
@@ -418,18 +427,20 @@ impl Session {
             // Une erreur : la question revient plus tard dans la séance.
             if missed && !matches!(self.kind, Kind::Text(_)) {
                 item.retry = true;
-                if let Step::Choice(c) = &mut item.step {
-                    exercise::reshuffle(&mut self.rng, c);
+                match &mut item.step {
+                    Step::Choice(c) => exercise::reshuffle(&mut self.rng, c),
+                    Step::Build { tiles, .. } => self.rng.shuffle(tiles),
+                    _ => {}
                 }
                 self.total += 1;
                 self.queue.push_back(item);
             }
         }
         if self.queue.is_empty() {
-            if let Kind::Text(_) = self.kind {
-                self.phase = Phase::Reveal;
-            } else {
-                self.finish(env);
+            match self.kind {
+                Kind::Text(_) => self.phase = Phase::Reveal,
+                Kind::Lesson(_) => self.phase = Phase::Recap,
+                Kind::Review | Kind::Practice => self.finish(env),
             }
         }
     }
@@ -457,6 +468,9 @@ impl Session {
             for &s in &self.signs {
                 if env.save.card(s).is_none() {
                     learned.push(s);
+                } else if self.wrong.contains(&s) {
+                    // Leçon refaite : le signe hésitant revient plus tôt.
+                    env.save.review(s, false, day);
                 }
                 env.save.learn(s, day);
             }
@@ -561,6 +575,106 @@ impl Session {
     }
 
     // ───────────── Étapes ─────────────
+
+    /// Ce que l'on va voir dans la leçon, et ce qu'on saura lire ensuite.
+    fn opening(&mut self, ui: &mut Ui, lesson: usize, env: &mut Env) -> Option<Outcome> {
+        let l = &data().lessons[lesson];
+        let p = env.pal;
+        let mut done = false;
+        let width = ui.available_width().min(760.0);
+        centered(ui, width, |ui| {
+            ui.add_space(16.0);
+            label(
+                ui,
+                format!("Chapitre {} · Leçon {}", l.unit + 1, l.rank + 1),
+                bold(16.0),
+                p.gold,
+            );
+            label(ui, &l.title, title(42.0), p.text);
+            ui.add_space(4.0);
+            egui::ScrollArea::vertical()
+                .max_height(ui.available_height() - 76.0)
+                .show(ui, |ui| {
+                    paragraph(ui, &l.intro, 19.0, p.text, env.eng());
+                    ui.add_space(14.0);
+                    label(ui, "Les signes de la leçon", bold(16.0), p.gold);
+                    sign_row(ui, &l.signs, env);
+                    let words = new_words(lesson);
+                    if !words.is_empty() {
+                        ui.add_space(8.0);
+                        label(ui, "Vous saurez lire", bold(16.0), p.gold);
+                        let list: Vec<&str> = words
+                            .iter()
+                            .map(|&w| data().words[w].phrase.text.as_str())
+                            .collect();
+                        let mut job = translit_job(&list.join(",  "), 23.0, p.text, env.eng());
+                        job.wrap.max_width = ui.available_width();
+                        ui.label(job);
+                    }
+                });
+            ui.add_space(10.0);
+            done = button(ui, &p, "Commencer la leçon", Look::Primary).clicked();
+        });
+        (done || enter(ui)).then(passed)
+    }
+
+    /// Ce qui a été travaillé, juste avant le bilan.
+    fn recap(&mut self, ui: &mut Ui, env: &mut Env) -> bool {
+        let Kind::Lesson(lesson) = self.kind else {
+            return true;
+        };
+        let l = &data().lessons[lesson];
+        let p = env.pal;
+        let mut done = false;
+        let mut content = ui.new_child(
+            UiBuilder::new().max_rect(ui.max_rect().with_min_y(ui.max_rect().top() + 68.0)),
+        );
+        let ui = &mut content;
+        let width = (ui.available_width() - 64.0).min(760.0);
+        centered(ui, width, |ui| {
+            ui.add_space(12.0);
+            label(ui, "En résumé", bold(16.0), p.gold);
+            label(ui, &l.title, title(40.0), p.text);
+            ui.add_space(4.0);
+            egui::ScrollArea::vertical()
+                .max_height(ui.available_height() - 84.0)
+                .show(ui, |ui| {
+                    sign_row(ui, &l.signs, env);
+                    ui.add_space(8.0);
+                    label(ui, "À retenir", bold(16.0), p.gold);
+                    for point in &l.recap {
+                        bullet(ui, point, env);
+                    }
+                    let words = new_words(lesson);
+                    if !words.is_empty() {
+                        ui.add_space(8.0);
+                        label(ui, "Vous savez maintenant lire", bold(16.0), p.gold);
+                        for &w in words.iter().take(4) {
+                            let w = &data().words[w];
+                            crate::screens::word_row(ui, &w.phrase, &w.fr, env);
+                        }
+                    }
+                    let shaky: Vec<&str> = l
+                        .signs
+                        .iter()
+                        .filter(|s| self.wrong.contains(s))
+                        .map(|&s| data().signs[s].name.as_str())
+                        .collect();
+                    if !shaky.is_empty() {
+                        ui.add_space(8.0);
+                        label(ui, "À revoir", bold(16.0), p.gold);
+                        let text = format!(
+                            "Vous avez hésité sur {}. La révision vous y ramènera bientôt.",
+                            shaky.join(", ")
+                        );
+                        paragraph(ui, &text, 18.0, p.text, env.eng());
+                    }
+                });
+            ui.add_space(12.0);
+            done = button(ui, &p, "Voir le bilan", Look::Primary).clicked();
+        });
+        done || enter(ui)
+    }
 
     fn note(&mut self, ui: &mut Ui, unit: usize, env: &mut Env) -> Option<Outcome> {
         let u = &data().units[unit];
@@ -1313,6 +1427,59 @@ fn passed() -> Outcome {
     Outcome::answer(true, String::new(), Vec::new())
 }
 
+/// Mots que les signes d'une leçon permettent de lire.
+fn new_words(lesson: usize) -> Vec<usize> {
+    (0..data().words.len())
+        .filter(|&w| data().words[w].lesson == lesson)
+        .collect()
+}
+
+/// Les signes d'une leçon, chacun sur sa tablette, avec sa lecture et son sens.
+fn sign_row(ui: &mut Ui, signs: &[usize], env: &mut Env) {
+    let p = env.pal;
+    let gap = 18.0;
+    let n = signs.len() as f32;
+    let w = ((ui.available_width() - gap * (n - 1.0)) / n).min(236.0);
+    let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 104.0), Sense::hover());
+    for (i, &s) in signs.iter().enumerate() {
+        let sign = &data().signs[s];
+        let cell = Rect::from_min_size(row.min + vec2(i as f32 * (w + gap), 4.0), vec2(w, 96.0));
+        let tile = Rect::from_min_size(cell.min, vec2(104.0, 84.0));
+        sign_tile(ui, tile, s, Tone::Fresh, env);
+        let mut c = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(
+            pos2(tile.right() + 12.0, cell.top() + 8.0),
+            cell.max,
+        )));
+        c.spacing_mut().item_spacing.y = 0.0;
+        let role = if sign.main_sense().is_some() {
+            p.log
+        } else {
+            p.phon
+        };
+        c.label(translit_job(sign.main_reading(), 25.0, role, env.eng()));
+        label(
+            &mut c,
+            sign.main_sense().unwrap_or("syllabe"),
+            body(14.5),
+            p.muted,
+        );
+    }
+}
+
+/// Paragraphe précédé d'un petit clou.
+fn bullet(ui: &mut Ui, text: &str, env: &Env) {
+    let p = env.pal;
+    ui.horizontal_top(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
+        let mut mesh = egui::Mesh::default();
+        let y = r.center().y + 1.0;
+        let nail = crate::data::Wedge::nail(pos2(r.left() + 2.0, y), pos2(r.right() - 2.0, y), 9.0);
+        clay::press(&mut mesh, &nail, Ink::Flat(p.gold));
+        ui.painter().add(mesh);
+        paragraph(ui, text, 18.0, p.text, env.eng());
+    });
+}
+
 /// Texte d'un point de lecture. Le premier montre les trois rôles sur des exemples.
 pub fn note_body(ui: &mut Ui, unit: usize, size: f32, env: &Env) {
     let p = env.pal;
@@ -1951,7 +2118,7 @@ mod tests {
         /// Fait ce qu'il faut pour réussir l'étape ; rate la première question si `slip`.
         fn answer(&mut self, session: &mut Session, slip: bool) {
             match session.queue.front().unwrap().step.clone() {
-                Step::Note(_) | Step::Intro(_) => {
+                Step::Opening(_) | Step::Note(_) | Step::Intro(_) => {
                     self.frame(session, typed(Key::Enter));
                 }
                 Step::Choice(c) => {
@@ -2014,7 +2181,7 @@ mod tests {
                 self.frame(&mut session, vec![]);
                 match session.phase {
                     Phase::Report(_) => return session,
-                    Phase::Reveal => {
+                    Phase::Reveal | Phase::Recap => {
                         self.frame(&mut session, typed(Key::Enter));
                     }
                     Phase::Play => {

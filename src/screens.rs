@@ -411,7 +411,7 @@ impl Signs {
     }
 }
 
-fn word_row(ui: &mut Ui, phrase: &Phrase, fr: &str, env: &Env) {
+pub fn word_row(ui: &mut Ui, phrase: &Phrase, fr: &str, env: &Env) {
     let pal = env.pal;
     let line = ClayLine::fitted(phrase, 34.0, 130.0);
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::hover());
@@ -1370,6 +1370,9 @@ fn choices(ui: &mut Ui, env: &mut Env, action: &mut Action) {
         *action = Action::Save;
     }
     ui.add_space(8.0);
+    if link(ui, &pal, "Revoir la visite guidée").clicked() {
+        *action = Action::Tour;
+    }
     let id = egui::Id::unique("confirmer-effacement");
     let asking: bool = ui.data(|d| d.get_temp(id).unwrap_or(false));
     if asking {

@@ -308,6 +308,11 @@ pub struct Lesson {
     /// Rang dans le chapitre.
     pub rank: usize,
     pub signs: Vec<usize>,
+    pub title: String,
+    /// Présentation affichée avant le premier signe.
+    pub intro: String,
+    /// Points à retenir, affichés à la fin.
+    pub recap: Vec<String>,
 }
 
 pub struct Data {
@@ -401,6 +406,16 @@ struct RawUnits {
     unit: Vec<RawUnit>,
 }
 #[derive(Deserialize)]
+struct RawLesson {
+    title: String,
+    intro: String,
+    recap: Vec<String>,
+}
+#[derive(Deserialize)]
+struct RawLessons {
+    lesson: Vec<RawLesson>,
+}
+#[derive(Deserialize)]
 struct RawGlyph {
     k: Vec<Vec<serde_json::Value>>,
 }
@@ -415,6 +430,7 @@ struct Raw {
     words: RawWords,
     texts: Vec<RawText>,
     units: Vec<RawUnit>,
+    lessons: Vec<RawLesson>,
     strokes: HashMap<String, RawGlyph>,
     osl: HashMap<String, RawOsl>,
 }
@@ -429,7 +445,10 @@ impl Raw {
             toml::from_str(include_str!("../data/texts.toml")).expect("texts.toml");
         let units: RawUnits =
             toml::from_str(include_str!("../data/units.toml")).expect("units.toml");
+        let lessons: RawLessons =
+            toml::from_str(include_str!("../data/lessons.toml")).expect("lessons.toml");
         Raw {
+            lessons: lessons.lesson,
             signs: signs.sign,
             words,
             texts: texts.text,
@@ -661,10 +680,14 @@ impl Table {
                     place[s] = lessons.len();
                 }
                 own.push(lessons.len());
+                let words = &raw.lessons[lessons.len()];
                 lessons.push(Lesson {
                     unit: u,
                     rank,
                     signs,
+                    title: words.title.clone(),
+                    intro: words.intro.clone(),
+                    recap: words.recap.clone(),
                 });
             }
             units.push(Unit {
@@ -894,6 +917,9 @@ mod tests {
         assert_eq!(d.units.len(), 11);
         assert_eq!(d.lessons.iter().map(|l| l.signs.len()).sum::<usize>(), 106);
         assert!(d.units.iter().all(|u| !u.texts.is_empty()));
+        // Une ouverture et un résumé par leçon, ni plus ni moins.
+        assert_eq!(Raw::load().lessons.len(), d.lessons.len());
+        assert!(d.lessons.iter().all(|l| (1..=3).contains(&l.recap.len())));
     }
 
     #[test]

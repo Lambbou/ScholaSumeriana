@@ -13,8 +13,9 @@ use crate::progress::{self, RANKS, Save, today};
 use crate::screens::{Reader, Signs, Workshop};
 use crate::session::{Env, Kind, Next, Session};
 use crate::theme::{
-    self, Icon, Look, Palette, blend, body, bold, button, icon, label, link, title, translit_job,
+    self, Icon, Look, Palette, blend, body, bold, button, icon, label, link, title,
 };
+use crate::tour::{Ask, Tour};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Screen {
@@ -49,6 +50,8 @@ pub enum Action {
     Text(usize),
     Save,
     Reset,
+    /// Relancer la visite guidée.
+    Tour,
 }
 
 pub struct App {
@@ -65,13 +68,18 @@ pub struct App {
     notice: Option<String>,
     /// Change après un effacement, pour que l'accueil revienne en haut.
     generation: u32,
+    tour: Tour,
     styled: Option<progress::Appearance>,
 }
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> App {
         theme::install_fonts(&cc.egui_ctx);
-        let path = progress::save_path();
+        App::open(progress::save_path())
+    }
+
+    /// Ouvre la progression, ou en commence une.
+    fn open(path: Option<PathBuf>) -> App {
         let (save, notice) = match &path {
             Some(p) => progress::load(p),
             None => (
@@ -79,7 +87,10 @@ impl App {
                 Some("Aucun dossier de données : la progression ne sera pas gardée.".to_owned()),
             ),
         };
+        // Au premier démarrage, on propose de faire le tour de l'application.
+        let tour = if save.toured { Tour::Off } else { Tour::Offer };
         App {
+            tour,
             save,
             path,
             clay: Clay::default(),
@@ -138,6 +149,11 @@ impl App {
                 self.reader.open(t);
             }
             Action::Save => self.store(),
+            Action::Tour => {
+                self.note = None;
+                let ask = self.tour.start();
+                self.guide(ask);
+            }
             Action::Reset => {
                 if let Some(p) = &self.path
                     && let Err(e) = progress::back_up(p)
@@ -150,10 +166,32 @@ impl App {
                 let settings = self.save.settings.clone();
                 self.save = Save {
                     settings,
+                    toured: true,
                     ..Save::default()
                 };
                 self.store();
                 self.go(Screen::Home);
+            }
+        }
+    }
+
+    /// Applique ce que demande la visite guidée.
+    fn guide(&mut self, ask: Ask) {
+        match ask {
+            Ask::Nothing => {}
+            Ask::Show(s) => {
+                if s == Screen::Home && self.screen != s {
+                    self.generation += 1;
+                }
+                self.go(s);
+            }
+            Ask::Close | Ask::Begin => {
+                self.save.toured = true;
+                self.store();
+                self.go(Screen::Home);
+                if ask == Ask::Begin {
+                    self.start(Kind::Lesson(0));
+                }
             }
         }
     }
@@ -173,6 +211,7 @@ impl App {
                     ui.add_space((ui.available_height() - 84.0).max(0.0));
                 }
                 let (rect, resp) = ui.allocate_exact_size(vec2(88.0, 72.0), Sense::click());
+                crate::tour::mark(ui, name, rect);
                 let on = self.screen == screen;
                 resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, name));
                 let hover = ui.ctx().animate_bool(resp.id, resp.hovered() || on);
@@ -223,6 +262,16 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        self.draw(ui);
+    }
+
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        self.store();
+    }
+}
+
+impl App {
+    fn draw(&mut self, ui: &mut Ui) {
         let pal = Palette::of(self.save.settings.appearance);
         if self.styled != Some(self.save.settings.appearance) {
             theme::install_style(ui.ctx(), &pal);
@@ -257,6 +306,11 @@ impl eframe::App for App {
             }
             return;
         }
+        if self.tour.active() {
+            let first = self.save.lessons.is_empty();
+            let ask = self.tour.keys(ui.ctx(), first);
+            self.guide(ask);
+        }
         egui::Panel::left("navigation")
             .exact_size(108.0)
             .resizable(false)
@@ -288,10 +342,9 @@ impl eframe::App for App {
             })
             .inner;
         self.act(action);
-    }
-
-    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
-        self.store();
+        let first = self.save.lessons.is_empty();
+        let ask = self.tour.show(ui.ctx(), &pal, first);
+        self.guide(ask);
     }
 }
 
@@ -369,6 +422,9 @@ fn hero(ui: &mut Ui, env: &mut Env, action: &mut Action) {
     let left = left.with_max_x(left.right() - 9.0);
     let right = right.with_min_x(right.left() + 9.0);
 
+    crate::tour::mark(ui, "suite", left);
+    crate::tour::mark(ui, "journee", right);
+
     // ── À faire ensuite
     let r = CornerRadius::same(16);
     ui.painter().rect_filled(left, r, pal.panel);
@@ -386,15 +442,10 @@ fn hero(ui: &mut Ui, env: &mut Env, action: &mut Action) {
     } else if next < data().lessons.len() {
         let l = &data().lessons[next];
         let u = &data().units[l.unit];
-        let names: Vec<&str> = l
-            .signs
-            .iter()
-            .map(|&s| data().signs[s].main_reading())
-            .collect();
         (
             format!("Chapitre {} · Leçon {}", l.unit + 1, l.rank + 1),
+            l.title.clone(),
             u.title.clone(),
-            names.join(", "),
             if next == 0 { "Commencer" } else { "Continuer" },
             Some(Kind::Lesson(next)),
         )
@@ -470,11 +521,7 @@ fn hero(ui: &mut Ui, env: &mut Env, action: &mut Action) {
         size -= 2.0;
     }
     label(&mut c, head, title(size), pal.text);
-    if text.is_none() && next < data().lessons.len() {
-        c.label(translit_job(&sub, 21.0, pal.muted, env.eng()));
-    } else {
-        label(&mut c, sub, body(17.0), pal.muted);
-    }
+    label(&mut c, sub, body(17.0), pal.muted);
     let mut c = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(
         pos2(left.left() + 28.0, left.bottom() - 74.0),
         pos2(art.left(), left.bottom()),
@@ -592,6 +639,10 @@ fn register(
     let height = (rows as f32 * row_h + 30.0).max(176.0);
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
 
+    if unit == 0 {
+        crate::tour::mark(ui, "chapitre", rect.union(band));
+    }
+
     // Numéro du chapitre, en chiffres cunéiformes.
     let ink = if open {
         pal.gold
@@ -640,6 +691,7 @@ fn tile_response(ui: &Ui, rect: Rect, key: (&str, usize), open: bool, name: Stri
     let focus = resp.has_focus();
     let clicked = if open {
         resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(name)
             .clicked()
     } else {
         resp.on_hover_text(if key.0 == "texte" {
@@ -662,7 +714,12 @@ fn lesson_tile(ui: &Ui, env: &mut Env, rect: Rect, lesson: usize, action: &mut A
         rect,
         ("leçon", lesson),
         open,
-        format!("Chapitre {}, leçon {}", l.unit + 1, l.rank + 1),
+        format!(
+            "Chapitre {}, leçon {} : {}",
+            l.unit + 1,
+            l.rank + 1,
+            l.title
+        ),
     );
     let r = rect.translate(vec2(0.0, -3.0 * hover));
     let tone = if open { Tone::Fresh } else { Tone::Dull };
@@ -765,5 +822,71 @@ fn text_tile(ui: &Ui, env: &mut Env, rect: Rect, text: usize, action: &mut Actio
         } else {
             Action::Start(Kind::Text(text))
         };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::egui::{Event, Key, Modifiers, RawInput};
+
+    fn frame(app: &mut App, ctx: &egui::Context, key: Option<Key>) {
+        let events = key
+            .map(|key| Event::Key {
+                key,
+                physical_key: Some(key),
+                pressed: true,
+                repeat: false,
+                modifiers: Modifiers::NONE,
+            })
+            .into_iter()
+            .collect();
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(1000.0, 680.0))),
+            events,
+            ..RawInput::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| app.draw(ui));
+        out.textures_delta.clear();
+    }
+
+    #[test]
+    fn the_tour_is_offered_once_and_visits_every_screen() {
+        let dir = std::env::temp_dir().join(format!("schola-visite-{}", std::process::id()));
+        let path = dir.join("progression.json");
+        let ctx = egui::Context::default();
+        theme::install_fonts(&ctx);
+        let mut app = App::open(Some(path.clone()));
+        frame(&mut app, &ctx, None);
+        assert_eq!(app.tour, Tour::Offer);
+
+        let mut seen = Vec::new();
+        for _ in 0..9 {
+            frame(&mut app, &ctx, Some(Key::Enter));
+            frame(&mut app, &ctx, None);
+            assert!(app.tour.active());
+            if !seen.contains(&app.screen) {
+                seen.push(app.screen);
+            }
+        }
+        assert_eq!(seen, NAV.map(|n| n.0));
+        frame(&mut app, &ctx, Some(Key::Enter));
+        // La visite s'achève sur la première leçon.
+        assert_eq!(app.tour, Tour::Off);
+        assert_eq!(app.session.unwrap().kind, Kind::Lesson(0));
+
+        // Au démarrage suivant, elle n'est plus proposée.
+        assert_eq!(App::open(Some(path)).tour, Tour::Off);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn declining_the_tour_is_remembered() {
+        let ctx = egui::Context::default();
+        theme::install_fonts(&ctx);
+        let mut app = App::open(None);
+        frame(&mut app, &ctx, None);
+        frame(&mut app, &ctx, Some(Key::Escape));
+        assert!(app.save.toured && app.tour == Tour::Off);
     }
 }

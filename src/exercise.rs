@@ -85,6 +85,8 @@ pub struct Choice {
 
 #[derive(Clone, Debug)]
 pub enum Step {
+    /// Présentation d'une leçon.
+    Opening(usize),
     /// Point de lecture d'un chapitre.
     Note(usize),
     /// Présentation d'un signe nouveau.
@@ -108,7 +110,7 @@ pub enum Step {
 impl Step {
     /// Une étape notée peut être réussie ou ratée.
     pub fn graded(&self) -> bool {
-        !matches!(self, Step::Note(_) | Step::Intro(_))
+        !matches!(self, Step::Opening(_) | Step::Note(_) | Step::Intro(_))
     }
 }
 
@@ -539,17 +541,12 @@ pub fn lesson(rng: &mut Rng, lesson: usize, save: &Save) -> Vec<Step> {
     let l = &data().lessons[lesson];
     let unit = &data().units[l.unit];
     let mut known = save.known();
-    let mut steps = Vec::new();
-    // Le premier point de lecture présente les trois rôles d'un signe : il vient
-    // juste avant les déterminatifs. Les autres concluent leur chapitre.
+    let mut steps = vec![Step::Opening(lesson)];
     let note_at = if l.unit == 0 {
         1
     } else {
         unit.lessons.len() - 1
     };
-    if l.rank == note_at {
-        steps.push(Step::Note(l.unit));
-    }
     // Chaque signe est redemandé une fois le suivant présenté, et non aussitôt.
     let mut pending = None;
     for &s in &l.signs {
@@ -567,6 +564,12 @@ pub fn lesson(rng: &mut Rng, lesson: usize, save: &Save) -> Vec<Step> {
     }
     if let Some(last) = pending {
         steps.push(Step::Choice(sign_to_reading(rng, last, &known)));
+    }
+    // Le point de lecture arrive entre la découverte et les exercices. Le premier
+    // présente les trois rôles d'un signe, dès que paraissent les déterminatifs ;
+    // les autres accompagnent la dernière leçon de leur chapitre.
+    if l.rank == note_at {
+        steps.push(Step::Note(l.unit));
     }
 
     let mut practice = Vec::new();
@@ -836,7 +839,7 @@ mod tests {
                 let steps = lesson(&mut rng, l, &save);
                 check_steps(&steps);
                 assert!(
-                    (12..=34).contains(&steps.len()),
+                    (13..=35).contains(&steps.len()),
                     "leçon {l} : {}",
                     steps.len()
                 );

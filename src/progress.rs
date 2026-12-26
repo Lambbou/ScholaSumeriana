@@ -133,6 +133,8 @@ pub struct Save {
     /// Sceaux obtenus.
     pub seals: BTreeSet<String>,
     pub name: Option<ScribeName>,
+    /// La visite guidée a été faite ou refusée.
+    pub toured: bool,
     pub settings: Settings,
 }
 

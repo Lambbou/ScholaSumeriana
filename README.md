@@ -11,6 +11,7 @@ On commence par un clou vertical. Au bout du troisième chapitre, on lit en enti
 - **106 signes** en 11 chapitres, avec leurs valeurs logographiques, phonétiques et déterminatives, leur origine et les signes à ne pas confondre.
 - **Le tracé, clou par clou.** On pose la tête du clou et on glisse jusqu'à la pointe ; on appuie simplement pour un crochet. Trois niveaux : guidé, estompé, de mémoire. À la souris, au pavé tactile ou au stylet.
 - **19 textes.** Le premier est un exercice, les 18 autres sont authentiques et référencés au CDLI : briques, sceaux de scribes, dédicaces, reçus d'orge.
+- **Un guide à chaque pas** : une visite de l'application au premier démarrage, puis, pour chaque leçon, une présentation de ce qu'on va voir et un résumé de ce qu'il faut retenir.
 - **La révision espacée.** Chaque signe revient au moment où il commence à s'effacer.
 - **Un atelier** pour s'exercer librement. En « argile libre », l'application reconnaît le signe que vous dessinez.
 - **De quoi tenir dans la durée** : une ration quotidienne d'orge, des séries de jours, les rangs de l'école de scribes, douze sceaux-cylindres à gagner et un sceau à votre nom.
@@ -35,7 +36,23 @@ Le script installe le programme avec `cargo`, puis l'ajoute au menu des applicat
 sudo apt install build-essential pkg-config libxkbcommon-x11-0 libwayland-client0
 ```
 
-### Windows et macOS
+### Windows
+
+L'installeur est un simple `.exe`, en français, qui ne demande pas de droits d'administrateur. Pour le produire, il faut Rust et [NSIS 3](https://nsis.sourceforge.io) (`winget install NSIS.NSIS`) :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
+```
+
+On peut aussi le construire depuis Linux, avec les paquets `nsis` et `gcc-mingw-w64-x86-64` et la cible Rust `x86_64-pc-windows-gnu` :
+
+```bash
+./packaging/windows/build.sh
+```
+
+L'installeur se trouve ensuite dans `target/`. Il n'est pas signé : au premier lancement, Windows peut afficher un avertissement, que l'on passe par « Informations complémentaires », puis « Exécuter quand même ». La désinstallation conserve votre progression.
+
+### macOS
 
 ```bash
 cargo install --locked --path .
@@ -70,7 +87,7 @@ La variable d'environnement `SCHOLA_SUMERIANA_DATA` permet de choisir un autre d
 
 ## Pour contribuer
 
-Tout le contenu se trouve dans `data/`, en TOML : signes, mots, textes, chapitres. Les tests vérifient que chaque lecture est attestée dans l'Oracc Sign List, qu'aucun texte n'emploie un signe non encore enseigné et que chaque signe peut être tracé.
+Tout le contenu se trouve dans `data/`, en TOML : signes, mots, textes, chapitres, ouvertures et résumés des leçons. Les tests vérifient que chaque lecture est attestée dans l'Oracc Sign List, qu'aucun texte n'emploie un signe non encore enseigné et que chaque signe peut être tracé.
 
 ```bash
 cargo test

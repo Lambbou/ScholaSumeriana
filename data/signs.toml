@@ -823,6 +823,7 @@ similar = ["GAR", "BAR"]
 [[sign]]
 id = "|HI×BAD|"
 name = "KAM"
+main = "kam"
 logs = [["tu₇", "soupe"]]
 phons = ["kam"]
 story = "Une marmite de soupe ! Mais on le lit surtout -kam, « c'est celui de… », et dans les nombres ordinaux et les dates."

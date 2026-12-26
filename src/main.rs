@@ -10,6 +10,7 @@ mod progress;
 mod screens;
 mod session;
 mod theme;
+mod tour;
 mod trace;
 mod tracing;
 
