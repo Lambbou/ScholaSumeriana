@@ -186,8 +186,129 @@ pub fn listing() -> String {
         .collect()
 }
 
+/// Sons que l'on confond aisément hors contexte.
+fn blur(c: char) -> char {
+    match c {
+        'p' => 'b',
+        't' => 'd',
+        'k' => 'g',
+        's' => 'z',
+        'm' | 'ĝ' => 'n',
+        'e' => 'i',
+        _ => c,
+    }
+}
+
+/// Deux sons assez différents pour qu'on les distingue sans hésiter à l'oreille.
+///
+/// `bi` et `pi`, `u` et `ud`, `lugal` et `lugale` ne le sont pas.
+pub fn clearly_apart(a: &str, b: &str) -> bool {
+    let a: Vec<char> = a.chars().map(blur).collect();
+    let b: Vec<char> = b.chars().map(blur).collect();
+    let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+    if short == long {
+        return false;
+    }
+    // Une seule lettre en plus, où que ce soit.
+    let one_more = long.len() == short.len() + 1
+        && (0..long.len()).any(|i| {
+            long.iter()
+                .enumerate()
+                .filter(|(k, _)| *k != i)
+                .map(|(_, c)| c)
+                .eq(&short)
+        });
+    !one_more
+}
+
+/// Transcription à la française, pour lever un doute : `šeš` donne « chèche ».
+pub fn french(sound: &str) -> String {
+    let parts = syllables(sound);
+    let last = parts.len().saturating_sub(1);
+    let spell = |(i, s): (usize, &String)| {
+        let letters: Vec<char> = s.chars().collect();
+        let closed = letters.last().is_some_and(|c| !is_vowel(*c));
+        let mut out = String::new();
+        for (k, &c) in letters.iter().enumerate() {
+            let next = letters.get(k + 1);
+            let soft = matches!(next, Some('e' | 'i'));
+            let end = next.is_none();
+            let written = match c {
+                'u' => "ou",
+                'e' if closed => "è",
+                'e' => "é",
+                'n' if end && i == last => "nne",
+                'n' if end => "nn",
+                'm' if end && i == last => "mme",
+                'm' if end => "mm",
+                // Un « e » muet fait entendre la consonne finale.
+                'š' if end && i == last => "che",
+                's' if end && i == last => "sse",
+                't' if end && i == last => "tte",
+                'd' if end && i == last => "de",
+                'b' if end && i == last => "be",
+                'p' if end && i == last => "pe",
+                'z' if end && i == last => "ze",
+                'g' if end && i == last => "gue",
+                'š' => "ch",
+                'ḫ' => "kh",
+                'ĝ' if soft => "ngu",
+                'ĝ' => "ng",
+                'g' if soft => "gu",
+                'w' => "ou",
+                _ => {
+                    out.push(c);
+                    continue;
+                }
+            };
+            out += written;
+        }
+        out
+    };
+    parts
+        .iter()
+        .enumerate()
+        .map(spell)
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn near_sounds_are_told_apart_from_distinct_ones() {
+        for (a, b) in [
+            ("u", "u"),
+            ("u", "ud"),
+            ("bi", "pi"),
+            ("i", "e"),
+            ("lugal", "lugale"),
+            ("dumu", "dumuni"),
+        ] {
+            assert_eq!(clearly_apart(a, b), b == "dumuni", "{a} {b}");
+            assert_eq!(clearly_apart(a, b), clearly_apart(b, a));
+        }
+        assert!(clearly_apart("a", "u") && clearly_apart("ki", "mu"));
+    }
+
+    #[test]
+    fn french_spelling_is_read_as_intended() {
+        for (sound, french_reading) in [
+            ("u", "ou"),
+            ("šeš", "chèche"),
+            ("an", "anne"),
+            ("dumu", "dou-mou"),
+            ("munus", "mou-nousse"),
+            ("lugalani", "lou-ga-la-ni"),
+            ("diĝir", "di-nguir"),
+            ("ud", "oude"),
+            ("enlil", "ènn-lil"),
+            ("gi", "gui"),
+        ] {
+            assert_eq!(french(sound), french_reading);
+        }
+    }
+
     use super::*;
     use crate::data::parse;
 

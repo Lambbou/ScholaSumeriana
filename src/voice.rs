@@ -24,6 +24,7 @@ const RATE: u32 = 22_050;
 const BETWEEN_WORDS: f32 = 0.10;
 const BETWEEN_SIGNS: f32 = 0.22;
 const BETWEEN_LINES: f32 = 0.45;
+const REPEAT: f32 = 0.6;
 
 /// Un son à jouer et le repère rendu pendant qu'on l'entend.
 #[derive(Clone, Debug)]
@@ -333,6 +334,34 @@ pub fn spelled_cues(phrase: &Phrase) -> Vec<Cue> {
     all
 }
 
+/// Aide à l'écoute : le son est répété posément ; un mot de plusieurs signes est
+/// d'abord épelé.
+pub fn help_cues(what: &Say) -> Vec<Cue> {
+    let once = match what {
+        Say::Sound(s) => vec![s.clone()],
+        Say::List(all) => all.clone(),
+        Say::Phrase(p) => {
+            let mut all = spelled_cues(p);
+            if all.len() > 1 {
+                if let Some(last) = all.last_mut() {
+                    last.rest = REPEAT;
+                }
+                all.extend(phrase_cues(p, 0));
+                return all;
+            }
+            all.into_iter().map(|c| c.sound).collect()
+        }
+    };
+    (0..3)
+        .flat_map(|_| &once)
+        .map(|s| Cue {
+            sound: s.clone(),
+            mark: 0,
+            rest: REPEAT,
+        })
+        .collect()
+}
+
 fn cues(words: &[Spoken], base: usize, rest: f32) -> Vec<Cue> {
     words
         .iter()
@@ -382,6 +411,17 @@ mod tests {
         assert_eq!(c[3].mark, WHOLE);
         // Un mot d'un seul signe n'est pas dit deux fois.
         assert_eq!(spelled_cues(&parse("e₂")).len(), 1);
+    }
+
+    #[test]
+    fn help_repeats_what_is_short() {
+        let said = |w: &Say| -> Vec<String> { help_cues(w).into_iter().map(|c| c.sound).collect() };
+        assert_eq!(said(&Say::Sound("u".into())), ["u", "u", "u"]);
+        assert_eq!(said(&Say::Phrase(parse("e₂"))), ["e", "e", "e"]);
+        assert_eq!(
+            said(&Say::Phrase(parse("lugal-a-ni"))),
+            ["lugal", "a", "ni", "lugalani", "lugalani"]
+        );
     }
 
     #[test]

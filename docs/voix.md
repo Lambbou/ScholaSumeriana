@@ -21,7 +21,7 @@ Chaque son est un petit fichier, nommé d'après **ce que l'on entend** et non d
 
 - Écoute des signes, des mots, des lignes et des textes entiers, avec le mot en cours illuminé.
 - Lecture automatique des signes nouveaux et des réponses. Espace répète.
-- « Quel signe entendez-vous ? », « Quel mot entendez-vous ? », sans homophones parmi les réponses.
+- « Quel signe entendez-vous ? », « Quel mot entendez-vous ? » : ni homophones (*u*, *u₄*) ni sons trop proches (*bi*, *pi* ; *u*, *ud*) parmi les réponses. Une aide répète le son, épelle le mot et en donne une transcription à la française.
 - « Lisez ce mot à voix haute » : l'élève lit, écoute le mot épelé puis lié, et se juge.
 - Guide de prononciation, volume, coupure du son. Sans sortie audio, les questions d'écoute ne sont pas posées.
 
@@ -32,7 +32,7 @@ Une voix de synthèse ne vaut pas celle d'un sumérologue. Tout enregistrement d
 - format `.ogg` (Vorbis) ou `.wav` ;
 - nom : la prononciation, avec `sz` pour *š*, `j` pour *ĝ* et `x` pour *ḫ* (*šeš* → `szesz.ogg`, *diĝir* → `dijir.ogg`).
 
-`cargo run -- --lister-sons` donne la liste à enregistrer. Commencer par les sons dont l'avance est négative dans `tools/voix/rapport.json`.
+`cargo run -- --lister-sons` donne la liste à enregistrer. Commencer par les sons qui ont des défauts dans `tools/voix/rapport.json`.
 
 ### 3. S'enregistrer et se comparer
 

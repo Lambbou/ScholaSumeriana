@@ -6,6 +6,7 @@ de -2 environ, au moins un son est douteux.
 """
 import pickle, types, warnings
 import numpy as np, torch
+from scipy.linalg import solve_toeplitz
 from scipy.signal import resample_poly
 
 warnings.filterwarnings('ignore')
@@ -60,18 +61,47 @@ def ecouter(audio, frequence, marge=2400):
         return torch.log_softmax(torch.as_tensor(oreille.am(x, n)[0]), -1)
 
 
+def reduire(ecoute):
+    """Probabilités du silence puis de chaque son de l'application."""
+    return torch.stack([ecoute[:, 0]] + [torch.logsumexp(ecoute[:, classes[k]], 1) for k in ordre], 1)
+
+
 def noter(ecoute, suites):
-    """Note plusieurs suites de sons de même longueur sur une même écoute."""
-    e = torch.stack([ecoute[:, 0]] + [torch.logsumexp(ecoute[:, classes[k]], 1) for k in ordre], 1)
-    n = len(suites[0])
-    if len(e) < 2 * n + 1:
+    """Vraisemblance de plusieurs suites de sons, rapportée à la meilleure interprétation."""
+    e, longueurs = reduire(ecoute), torch.tensor([len(s) for s in suites])
+    if len(e) < 2 * longueurs.max() + 1:
         return np.full(len(suites), -99.)
-    cibles = torch.tensor([[ordre.index(s) + 1 for s in suite] for suite in suites])
+    cibles = torch.zeros(len(suites), int(longueurs.max()), dtype=torch.long)
+    for k, suite in enumerate(suites):
+        cibles[k, :len(suite)] = torch.tensor([ordre.index(s) + 1 for s in suite])
     vraisemblances = -torch.nn.functional.ctc_loss(
-        e[:, None].expand(-1, len(suites), -1), cibles, torch.full((len(suites),), len(e)),
-        torch.full((len(suites),), n), reduction='none')
-    mieux = torch.max(e.max(1).values, ecoute.max(1).values).sum()
-    return ((vraisemblances - mieux) / n).numpy()
+        e[:, None].expand(-1, len(suites), -1), cibles, torch.full((len(suites),), len(e)), longueurs, reduction='none')
+    return (vraisemblances - torch.max(e.max(1).values, ecoute.max(1).values).sum()).numpy()
+
+
+def situer(ecoute, son):
+    """Instant de chaque son, entre 0 et 1, par alignement forcé (Viterbi)."""
+    e = reduire(ecoute).numpy()
+    suite = [0]
+    for s in son:
+        suite += [ordre.index(s) + 1, 0]
+    c = np.array(suite)
+    # On reste sur place, on avance d'un cran, ou l'on saute le silence entre deux sons différents.
+    saut = np.array([k > 1 and c[k] > 0 and c[k] != c[k - 2] for k in range(len(c))])
+    v = np.where(np.arange(len(c)) < 2, e[0, c], -np.inf)
+    d = np.zeros((len(e), len(c)), int)
+    for t in range(1, len(e)):
+        choix = np.stack([v, np.r_[-np.inf, v[:-1]], np.where(saut, np.r_[-np.inf, -np.inf, v[:-2]], -np.inf)])
+        recul = choix.argmax(0)
+        d[t] = np.arange(len(c)) - recul
+        v = choix.max(0) + e[t, c]
+    k, passages = len(suite) - 1, {}
+    if v[k - 1] > v[k]:
+        k -= 1
+    for t in range(len(e) - 1, -1, -1):
+        passages.setdefault(k, []).append(t)
+        k = d[t, k]
+    return [(np.mean(passages.get(2 * n + 1, [0])) + .5) / len(e) for n in range(len(son))]
 
 
 # Sons qu'on pourrait entendre à la place d'un autre.
@@ -79,14 +109,59 @@ VOISINS = {'š': 'sz', 's': 'šz', 'ĝ': 'nmg', 'ḫ': 'gkš', 'p': 'bt', 'b': '
            'g': 'kd', 'r': 'ln', 'l': 'rn', 'm': 'nb', 'n': 'ml', 'z': 'sd', 'a': 'eu', 'e': 'ia', 'i': 'eu', 'u': 'ia'}
 
 
+def amputes(son):
+    """Le même son privé d'une lettre ou de deux : une syllabe a pu être avalée."""
+    return sorted({son[:i] + son[i + n:] for n in (1, 2) for i in range(len(son) - n + 1)} - {''})
+
+
+def niveaux(audio, frequence, son, ecoute, marge):
+    """Niveau de chaque voyelle, rapporté à la plus forte."""
+    duree = len(audio) / frequence + 2 * marge / 16000
+    pas = int(frequence * .01)
+    energie = np.array([np.sqrt(np.mean(audio[i:i + 2 * pas] ** 2)) for i in range(0, len(audio) - 2 * pas, pas)])
+    out = []
+    for c, x in zip(son, situer(ecoute, son)):
+        if c in 'aeiu':
+            t = int((x * duree - marge / 16000) * 100)
+            out.append(float(energie[max(0, t - 4):max(1, t + 5)].max(initial=0) / energie.max()))
+    return out
+
+
+def formants(audio, frequence):
+    """Deux premiers formants, par prédiction linéaire : le timbre d'une voyelle tenue."""
+    a, n, out = resample_poly(audio, 10000, frequence), 300, []
+    a = np.append(a[0], a[1:] - .97 * a[:-1])
+    trames = [a[i:i + n] for i in range(0, len(a) - n, 100)]
+    fort = max(np.sum(x ** 2) for x in trames)
+    for x in trames:
+        if np.sum(x ** 2) < .2 * fort:
+            continue
+        x = x * np.hamming(n)
+        r = np.correlate(x, x, 'full')[n - 1:n + 12]
+        r[0] *= 1.0001
+        racines = np.roots(np.r_[1, -solve_toeplitz(r[:12], r[1:13])])
+        f = sorted(np.angle(z) * 5000 / np.pi for z in racines if z.imag > 0 and -np.log(abs(z)) * 10000 / np.pi < 450)
+        f = [v for v in f if v > 180]
+        if len(f) > 1:
+            out.append(f[:2])
+    return np.median(out, 0) if out else np.zeros(2)
+
+
+# Domaine attendu (F1, F2, en hertz) de chaque voyelle isolée, pour cette voix d'homme.
+TIMBRES = {'a': (640, 780, 1080, 1350), 'e': (440, 620, 1850, 2150), 'i': (250, 385, 2080, 2500), 'u': (250, 400, 600, 930)}
+
+
 def juger(audio, frequence, son):
-    """Note, puis avance sur le voisin le plus proche (négative : on entendrait plutôt lui)."""
+    """Note par son ; avance sur le voisin le plus proche ; avance sur les formes amputées ; niveau de la voyelle la plus faible."""
     rivaux = [son[:i] + v + son[i + 1:] for i, c in enumerate(son) for v in VOISINS.get(c, '')]
-    notes, pires = [], []
+    courts = amputes(son)
+    notes, voisins, manques, niveau = [], [], [], []
     for marge in (2400, 3170):   # deux cadrages, pour lisser le hasard du découpage
-        n = noter(ecouter(audio, frequence, marge), [son] + rivaux)
-        avances = (n[0] - n[1:]) * len(son)
-        k = int(np.argmin(avances))
-        notes.append(n[0])
-        pires.append((float(avances[k]), rivaux[k]))
-    return float(np.mean(notes)), *min(pires)
+        e = ecouter(audio, frequence, marge)
+        n = noter(e, [son] + rivaux + courts)
+        ecarts, r = n[0] - n[1:], len(rivaux)
+        notes.append(n[0] / len(son))
+        voisins.append((float(ecarts[:r].min()), rivaux[int(ecarts[:r].argmin())]))
+        manques.append((float(ecarts[r:].min()), courts[int(ecarts[r:].argmin())]) if courts else (9., ''))
+        niveau.append(min(niveaux(audio, frequence, son, e, marge), default=0.))
+    return float(np.mean(notes)), min(voisins), min(manques), min(niveau)

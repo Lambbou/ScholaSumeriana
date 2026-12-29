@@ -78,6 +78,8 @@ struct Work {
     slip_sign: usize,
     /// Étape « recomposer » : indices des tuiles posées.
     placed: Vec<usize>,
+    /// Aide à l'écoute demandée.
+    helped: bool,
     /// Début de l'animation de présentation.
     since: Option<f64>,
 }
@@ -1170,7 +1172,31 @@ impl Session {
             pos2(area.right(), area.bottom() - grid_h - 28.0),
         );
         prompt(ui, board, &c.prompt, env);
-        if matches!(c.prompt, Prompt::Sound(_)) && !locked {
+        if let Prompt::Sound(what) = &c.prompt
+            && !locked
+        {
+            let mut aid = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_size(
+                pos2(area.left(), board.bottom() - 92.0),
+                vec2(area.width(), 60.0),
+            )));
+            let help = aid
+                .vertical_centered(|ui| {
+                    if self.work.helped {
+                        let text = format!("On entend à peu près « {} »", heard(what));
+                        label(ui, text, body(20.0), p.text);
+                    }
+                    let name = if self.work.helped {
+                        "Répéter encore"
+                    } else {
+                        "Aide : répéter"
+                    };
+                    link(ui, &p, name)
+                })
+                .inner;
+            if help.clicked() {
+                self.work.helped = true;
+                env.voice.play(SESSION_VOICE, &voice::help_cues(what));
+            }
             let mut corner = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_size(
                 pos2(area.left(), board.bottom() - 28.0),
                 vec2(area.width(), 28.0),
@@ -1766,6 +1792,17 @@ fn spell(env: &mut Env, phrase: &Phrase) {
     }
 }
 
+/// Transcription à la française de ce que l'on fait entendre.
+fn heard(what: &Say) -> String {
+    let all: Vec<String> = match what {
+        Say::Sound(s) => vec![s.clone()],
+        Say::List(all) => all.clone(),
+        Say::Phrase(p) => phonetics::words(p).into_iter().map(|w| w.sound).collect(),
+    };
+    let all: Vec<String> = all.iter().map(|s| phonetics::french(s)).collect();
+    all.join(" ")
+}
+
 /// « Se prononce lu·ga·la·ni ».
 pub fn pronunciation(phrase: &Phrase, eng: bool) -> String {
     let words: Vec<String> = phonetics::words(phrase)
@@ -2309,8 +2346,8 @@ fn prompt(ui: &Ui, board: Rect, what: &Prompt, env: &mut Env) {
         }
         Prompt::Sound(what) => {
             // Un grand bouton rond ; la barre d'espace fait de même.
-            let c = board.center() - vec2(0.0, 14.0);
-            let r = (board.height() * 0.28).clamp(40.0, 74.0);
+            let c = board.center() - vec2(0.0, 44.0);
+            let r = (board.height() * 0.24).clamp(40.0, 74.0);
             let playing = env.voice.now(SESSION_VOICE).is_some();
             let rect = Rect::from_center_size(c, Vec2::splat(r * 2.0));
             let resp = ui

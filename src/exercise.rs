@@ -229,7 +229,7 @@ pub fn sign_to_reading(rng: &mut Rng, sign: usize, known: &[usize]) -> Choice {
     let wrong = rivals(rng, sign, known)
         .into_iter()
         .map(|r| data().signs[r].main_reading())
-        .filter(|r| !s.can_read(r))
+        .filter(|r| !s.can_read(r) && !sounds_like(sign, &phonetics::reading(r)))
         .map(|r| Opt::Translit(r.to_owned()))
         .collect();
     let (options, answer) = mix(rng, Opt::Translit(right), wrong);
@@ -274,7 +274,7 @@ pub fn reading_to_sign(rng: &mut Rng, sign: usize, known: &[usize]) -> Choice {
     let sense = s.logs.iter().find(|l| l.0 == reading).map(|l| l.1.clone());
     let wrong = rivals(rng, sign, known)
         .into_iter()
-        .filter(|&r| !data().signs[r].can_read(&reading))
+        .filter(|&r| !data().signs[r].can_read(&reading) && !sounds_like(r, &sound))
         .map(Opt::Sign)
         .collect();
     let (options, answer) = mix(rng, Opt::Sign(sign), wrong);
@@ -444,7 +444,10 @@ pub fn word_to_translit(rng: &mut Rng, word: usize) -> Choice {
     });
     let wrong = pool
         .into_iter()
-        .filter(|&o| data().words[o].phrase.signs() != own)
+        .filter(|&o| {
+            let p = &data().words[o].phrase;
+            p.signs() != own && phonetics::phrase(p) != phonetics::phrase(&w.phrase)
+        })
         .map(|o| Opt::Translit(data().words[o].phrase.text.clone()))
         .collect();
     let (options, answer) = mix(rng, Opt::Translit(w.phrase.text.clone()), wrong);
@@ -480,6 +483,15 @@ pub fn build_word(rng: &mut Rng, word: usize, known: &[usize]) -> Option<Step> {
     Some(Step::Build { word, tiles })
 }
 
+/// Une lecture enseignée du signe se prononce-t-elle `sound` ? À l'oreille, `u` et
+/// `u₄` ne font qu'un : on ne les oppose jamais.
+fn sounds_like(sign: usize, sound: &str) -> bool {
+    data().signs[sign]
+        .readings()
+        .into_iter()
+        .any(|v| phonetics::reading(v) == sound)
+}
+
 /// Lecture de référence d'un signe, telle qu'on l'entend.
 pub fn sign_sound(sign: usize) -> Say {
     Say::Sound(phonetics::reading(data().signs[sign].main_reading()))
@@ -488,17 +500,18 @@ pub fn sign_sound(sign: usize) -> Say {
 /// Écouter une lecture, retrouver son signe.
 pub fn sound_to_sign(rng: &mut Rng, sign: usize, known: &[usize]) -> Choice {
     let sound = phonetics::reading(data().signs[sign].main_reading());
-    // À l'oreille, les indices disparaissent : on écarte tous les homophones.
-    let same = |r: usize| {
+    // On écarte tout homophone, même rare, et tout signe dont une lecture enseignée est
+    // trop proche.
+    let near = |r: usize| {
         let s = &data().signs[r];
-        s.readings()
-            .into_iter()
-            .chain(s.values.iter().map(String::as_str))
-            .any(|v| phonetics::reading(v) == sound)
+        s.values.iter().any(|v| phonetics::reading(v) == sound)
+            || s.readings()
+                .iter()
+                .any(|v| !phonetics::clearly_apart(&phonetics::reading(v), &sound))
     };
     let wrong = rivals(rng, sign, known)
         .into_iter()
-        .filter(|&r| !same(r))
+        .filter(|&r| !near(r))
         .map(Opt::Sign)
         .collect();
     let (options, answer) = mix(rng, Opt::Sign(sign), wrong);
@@ -524,7 +537,7 @@ pub fn sound_to_word(rng: &mut Rng, word: usize) -> Choice {
     pool.sort_by_key(|&o| data().words[o].phrase.signs().len().abs_diff(length));
     let wrong = pool
         .into_iter()
-        .filter(|&o| phonetics::phrase(&data().words[o].phrase) != sound)
+        .filter(|&o| phonetics::clearly_apart(&phonetics::phrase(&data().words[o].phrase), &sound))
         .map(Opt::Word)
         .collect();
     let (options, answer) = mix(rng, Opt::Word(word), wrong);
@@ -629,9 +642,13 @@ fn pairs(rng: &mut Rng, first: &[usize], known: &[usize], count: usize) -> Step 
     for s in pool {
         let r = data().signs[s].main_reading();
         // Chaque lecture ne doit convenir qu'à un seul des signes présents.
-        let clash = out
-            .iter()
-            .any(|(o, or)| data().signs[*o].can_read(r) || data().signs[s].can_read(or));
+        let clash = out.iter().any(|(o, or)| {
+            let fits = |sign: usize, reading: &str| {
+                data().signs[sign].can_read(reading)
+                    || sounds_like(sign, &phonetics::reading(reading))
+            };
+            fits(*o, r) || fits(s, or)
+        });
         if !clash && out.len() < count {
             out.push((s, r.to_owned()));
         }
@@ -1000,18 +1017,22 @@ mod tests {
             match (&c.prompt, o) {
                 (Prompt::Reading { text, .. }, Opt::Sign(s)) => {
                     assert!(!data().signs[*s].can_read(text), "{c:?}");
+                    assert!(!sounds_like(*s, &phonetics::reading(text)), "{c:?}");
                 }
                 (Prompt::Sound(Say::Sound(x)), Opt::Sign(s)) => {
                     for r in data().signs[*s].readings() {
-                        assert_ne!(phonetics::reading(r), *x, "{c:?}");
+                        let r = phonetics::reading(r);
+                        assert!(phonetics::clearly_apart(&r, x), "{r} {c:?}");
                     }
                 }
                 (Prompt::Sound(Say::Phrase(p)), Opt::Word(w)) => {
                     let other = phonetics::phrase(&data().words[*w].phrase);
-                    assert_ne!(phonetics::phrase(p), other, "{c:?}");
+                    let sound = phonetics::phrase(p);
+                    assert!(phonetics::clearly_apart(&sound, &other), "{c:?}");
                 }
                 (Prompt::Sign(s), Opt::Translit(r)) => {
                     assert!(!data().signs[*s].can_read(r), "{c:?}");
+                    assert!(!sounds_like(*s, &phonetics::reading(r)), "{c:?}");
                 }
                 _ => assert!(right.is_some() || matches!(c.prompt, Prompt::Number(_))),
             }
@@ -1026,7 +1047,9 @@ mod tests {
                     assert!(p.len() >= 3);
                     for (i, (s, r)) in p.iter().enumerate() {
                         for (j, (o, _)) in p.iter().enumerate() {
-                            assert_eq!(data().signs[*o].can_read(r), i == j, "{s} {r}");
+                            let fits = data().signs[*o].can_read(r)
+                                || sounds_like(*o, &phonetics::reading(r));
+                            assert_eq!(fits, i == j, "{s} {r}");
                         }
                     }
                 }
