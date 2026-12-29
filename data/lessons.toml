@@ -33,7 +33,7 @@ NI, lui, sert surtout à noter un son. Avec lui, vous formerez votre premier mot
 recap = [
   "UD se lit u₄ « jour », utu « soleil » ou babbar « blanc », selon le contexte.",
   "-ni ajoute « son, sa » : mu « nom » devient mu-ni « son nom ».",
-  "Le chapitre est terminé : une première tablette vous attend.",
+  "Une fois cette leçon acquise, au bout de trois séances, une première tablette vous attend.",
 ]
 
 # ───────────── Chapitre 2 ─────────────
@@ -203,7 +203,7 @@ recap = [
 title = "Les quatre coins du monde"
 intro = """Šulgi ne se contente plus d'Ur : il se dit roi des quatre régions, c'est-à-dire du monde entier. Vous allez apprendre ce titre, an ub-da limmu₂-ba.
 
-BAD₃, le rempart, vous servira pour la dernière des trois inscriptions qui s'ouvrent à la fin de cette leçon."""
+BAD₃, le rempart, vous servira pour la dernière des trois inscriptions qui s'ouvriront quand cette leçon sera acquise."""
 recap = [
   "an ub-da limmu₂-ba : « des quatre angles du ciel ».",
   "bad₃ uri₅{ki}-ma : « la muraille d'Ur ».",

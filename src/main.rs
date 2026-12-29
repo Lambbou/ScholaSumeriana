@@ -6,6 +6,7 @@ mod app;
 mod clay;
 mod data;
 mod exercise;
+mod phonetics;
 mod progress;
 mod screens;
 mod session;
@@ -13,10 +14,16 @@ mod theme;
 mod tour;
 mod trace;
 mod tracing;
+mod voice;
 
 use eframe::egui;
 
 fn main() -> eframe::Result {
+    // Sert à `tools/voix` : la liste des sons à enregistrer.
+    if std::env::args().nth(1).as_deref() == Some("--lister-sons") {
+        print!("{}", phonetics::listing());
+        return Ok(());
+    }
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
         .expect("icône embarquée");
     let options = eframe::NativeOptions {

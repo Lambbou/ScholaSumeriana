@@ -11,7 +11,8 @@ use crate::clay::{self, ClayLine, Ink, Tone};
 use crate::data::{Phrase, Wedge, data};
 use crate::progress::{Appearance, GODS, PREFIXES, RANKS, SEALS, today};
 use crate::session::{
-    Env, Kind, centered, phrase_label, piece_bubble, sign_tile, sign_values, text_tablet, writing,
+    Env, Kind, centered, listen_to_text, phrase_label, piece_bubble, sign_tile, sign_values,
+    speaker, speaker_at, text_tablet, writing,
 };
 use crate::theme::{
     self, Icon, Look, Palette, body, bold, button, icon, label, link, paragraph, segmented, title,
@@ -19,6 +20,7 @@ use crate::theme::{
 };
 use crate::trace::{self, Level};
 use crate::tracing::{self, TraceState};
+use crate::voice::Say;
 
 fn page_title(ui: &mut Ui, pal: &Palette, s: &str) {
     ui.add_space(22.0);
@@ -67,6 +69,36 @@ pub fn review(ui: &mut Ui, env: &mut Env) -> Action {
                         action = Action::Start(Kind::Practice);
                     }
                 });
+                let again = env.save.follow_ups(today());
+                if !again.is_empty() {
+                    ui.add_space(20.0);
+                    label(ui, "Leçons à consolider", bold(16.0), pal.gold);
+                    label(
+                        ui,
+                        "Acquises en trois jours, elles gagnent à être reprises une fois par semaine, deux semaines de suite.",
+                        body(16.5),
+                        pal.muted,
+                    );
+                    for l in again {
+                        let lesson = &data().lessons[l];
+                        ui.horizontal(|ui| {
+                            if button(ui, &pal, "Reprendre", Look::Quiet).clicked() {
+                                action = Action::Start(Kind::Lesson(l));
+                            }
+                            label(
+                                ui,
+                                format!(
+                                    "{} · chapitre {}, leçon {}",
+                                    lesson.title,
+                                    lesson.unit + 1,
+                                    lesson.rank + 1
+                                ),
+                                body(18.0),
+                                pal.text,
+                            );
+                        });
+                    }
+                }
                 ui.add_space(22.0);
                 let show = if due.is_empty() { env.save.weakest() } else { due };
                 label(
@@ -271,6 +303,9 @@ impl Signs {
                             .desired_width(360.0)
                             .hint_text("Chercher une lecture ou un sens"),
                     );
+                    if link(ui, &pal, "Guide de prononciation").clicked() {
+                        action = Action::Sounds;
+                    }
                     ui.add_space(8.0);
                     let hits = search(&self.query);
                     let mut picked = None;
@@ -411,7 +446,7 @@ impl Signs {
     }
 }
 
-pub fn word_row(ui: &mut Ui, phrase: &Phrase, fr: &str, env: &Env) {
+pub fn word_row(ui: &mut Ui, phrase: &Phrase, fr: &str, env: &mut Env) {
     let pal = env.pal;
     let line = ClayLine::fitted(phrase, 34.0, 130.0);
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::hover());
@@ -428,6 +463,14 @@ pub fn word_row(ui: &mut Ui, phrase: &Phrase, fr: &str, env: &Env) {
         .layout(fr.to_owned(), body(14.5), pal.muted, c.available_width());
     let at = c.cursor().min;
     c.painter().galley(at, g, pal.muted);
+    let button = Rect::from_center_size(
+        pos2(
+            rect.right().min(rect.left() + 520.0) - 20.0,
+            rect.center().y,
+        ),
+        Vec2::splat(34.0),
+    );
+    speaker_at(ui, button, env, &phrase.text, &Say::Phrase(phrase.clone()));
 }
 
 // ───────────────────────── Lectures ─────────────────────────
@@ -618,7 +661,10 @@ impl Reader {
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 1.0;
                             if self.translit {
-                                phrase_label(ui, &l.phrase, 22.0, env);
+                                ui.horizontal(|ui| {
+                                    speaker(ui, env, i, &Say::Phrase(l.phrase.clone()));
+                                    phrase_label(ui, &l.phrase, 22.0, env);
+                                });
                             }
                             if self.french {
                                 paragraph(ui, &l.fr, 17.0, pal.text, env.eng());
@@ -641,9 +687,12 @@ impl Reader {
                 legend(ui, &pal);
             });
         ui.add_space(8.0);
-        if button(ui, &pal, "Redéchiffrer", Look::Quiet).clicked() {
-            action = Action::Start(Kind::Text(text));
-        }
+        ui.horizontal(|ui| {
+            listen_to_text(ui, text, env);
+            if button(ui, &pal, "Redéchiffrer", Look::Quiet).clicked() {
+                action = Action::Start(Kind::Text(text));
+            }
+        });
         action
     }
 }
@@ -738,8 +787,9 @@ impl Workshop {
                 pal.text,
                 env.eng(),
             );
-            job.wrap.max_width = (full.width() - 330.0).max(200.0);
+            job.wrap.max_width = (full.width() - 370.0).max(200.0);
             ui.label(job);
+            speaker(ui, env, "atelier", &crate::exercise::sign_sound(self.sign));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let at = levels.iter().position(|l| *l == self.level).unwrap_or(0);
                 if let Some(i) = segmented(ui, &pal, &levels.map(Level::label), at) {
@@ -766,6 +816,10 @@ impl Workshop {
         if self.result.is_none() {
             if tracing::canvas(ui, tablet, st, env.clay, &pal, calm) {
                 self.result = Some((st.precision(), st.stars()));
+                let what = crate::exercise::sign_sound(sign);
+                if env.save.settings.auto_voice && env.save.settings.voice {
+                    env.voice.say(4, &what);
+                }
                 env.save.traced(sign, st.precision());
             }
         } else {
@@ -1076,7 +1130,11 @@ fn my_seal(ui: &mut Ui, env: &mut Env, action: &mut Action) {
                 .shrink2(vec2(0.0, 8.0)),
         ),
     );
-    c.label(translit_job(&name.translit(), 34.0, pal.text, env.eng()));
+    c.horizontal(|ui| {
+        ui.label(translit_job(&name.translit(), 34.0, pal.text, env.eng()));
+        let what = Say::Phrase(crate::data::parse(&name.translit()));
+        speaker(ui, env, "mon nom", &what);
+    });
     label(
         &mut c,
         "Choisissez votre nom de scribe : une appartenance, puis une divinité.",
@@ -1366,10 +1424,36 @@ fn choices(ui: &mut Ui, env: &mut Env, action: &mut Action) {
     ) {
         s.calm = i == 1;
     }
+    if let Some(i) = row(
+        ui,
+        "Lecture à voix haute",
+        &["Activée", "Coupée"],
+        usize::from(!s.voice),
+    ) {
+        s.voice = i == 0;
+    }
+    if s.voice {
+        if let Some(i) = row(
+            ui,
+            "Lecture automatique",
+            &["Oui", "Non"],
+            usize::from(!s.auto_voice),
+        ) {
+            s.auto_voice = i == 0;
+        }
+        const VOLUMES: [f32; 3] = [0.35, 0.65, 1.0];
+        let at = VOLUMES.iter().position(|v| *v == s.volume).unwrap_or(1);
+        if let Some(i) = row(ui, "Volume", &["Doux", "Moyen", "Fort"], at) {
+            s.volume = VOLUMES[i];
+        }
+    }
     if changed {
         *action = Action::Save;
     }
     ui.add_space(8.0);
+    if link(ui, &pal, "Guide de prononciation").clicked() {
+        *action = Action::Sounds;
+    }
     if link(ui, &pal, "Revoir la visite guidée").clicked() {
         *action = Action::Tour;
     }

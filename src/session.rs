@@ -10,24 +10,33 @@ use eframe::egui::{
 use crate::clay::{self, Clay, ClayLine, Ink, Tone};
 use crate::data::{Mark, Phrase, Role, data, number_glyph};
 use crate::exercise::{self, Choice, Opt, Prompt, Rng, Step};
-use crate::progress::{RANKS, Save, Seal, today};
+use crate::phonetics;
+use crate::progress::{RANKS, SESSIONS, Save, Seal, today};
 use crate::theme::{
     self, Icon, Look, Palette, blend, body, bold, button, icon, label, link, paragraph, phrase_job,
     pressed, title, translit, translit_job,
 };
 use crate::trace::Level;
 use crate::tracing::{self, TraceState};
+use crate::voice::{self, Say, Voice};
 
 /// Ce dont chaque écran a besoin.
 pub struct Env<'a> {
     pub save: &'a mut Save,
     pub pal: Palette,
     pub clay: &'a mut Clay,
+    pub voice: &'a mut Voice,
 }
 
 impl Env<'_> {
     pub fn eng(&self) -> bool {
         self.save.settings.eng
+    }
+    /// Fait entendre `what`, si la voix est active.
+    pub fn say(&mut self, owner: u64, what: &Say) {
+        if self.save.settings.voice {
+            self.voice.say(owner, what);
+        }
     }
     pub fn calm(&self) -> bool {
         self.save.settings.calm
@@ -69,6 +78,8 @@ struct Work {
     slip_sign: usize,
     /// Étape « recomposer » : indices des tuiles posées.
     placed: Vec<usize>,
+    /// Aide à l'écoute demandée.
+    helped: bool,
     /// Début de l'animation de présentation.
     since: Option<f64>,
 }
@@ -88,10 +99,21 @@ struct Feedback {
     stars: Option<u8>,
 }
 
+/// Où en est la leçon que l'on vient de travailler.
+struct Standing {
+    sessions: usize,
+    /// Déjà travaillée plus tôt dans la journée.
+    again: bool,
+    acquired: bool,
+    /// Elle était acquise avant cette séance.
+    before: bool,
+}
+
 pub struct Report {
     stars: u8,
     earned: u32,
     learned: Vec<usize>,
+    standing: Option<Standing>,
     seals: Vec<&'static Seal>,
     rank: Option<usize>,
     streak: u32,
@@ -128,6 +150,10 @@ pub struct Session {
     phase: Phase,
     confirm_quit: bool,
     rng: Rng,
+    /// Dernière chose dite, que la barre d'espace répète.
+    said: Option<Say>,
+    /// Étape dont le son d'ouverture a déjà été joué.
+    announced: Option<usize>,
 }
 
 /// Hauteur de la barre qui commente une réponse.
@@ -150,6 +176,7 @@ struct Outcome {
     explain: String,
     about: Vec<usize>,
     stars: Option<u8>,
+    say: Option<Say>,
 }
 
 impl Outcome {
@@ -164,7 +191,13 @@ impl Outcome {
             explain,
             about,
             stars: None,
+            say: None,
         }
+    }
+
+    fn saying(mut self, what: Option<Say>) -> Outcome {
+        self.say = what;
+        self
     }
 }
 
@@ -196,11 +229,24 @@ impl Session {
             phase: Phase::Play,
             confirm_quit: false,
             rng,
+            said: None,
+            announced: None,
         }
     }
 
-    pub fn lesson(lesson: usize, save: &Save, mut rng: Rng) -> Session {
-        let steps = exercise::lesson(&mut rng, lesson, save);
+    pub fn lesson(lesson: usize, save: &Save, voice: bool, mut rng: Rng) -> Session {
+        // La première fois, on découvre ; ensuite, on se souvient.
+        let done = save.sessions(lesson);
+        let known = data().lessons[lesson]
+            .signs
+            .iter()
+            .all(|&s| save.card(s).is_some());
+        let steps = if known && save.lessons.contains_key(&lesson) {
+            let session = done + usize::from(!save.worked_on(lesson, today()));
+            exercise::return_to(&mut rng, lesson, session.max(2), save, voice)
+        } else {
+            exercise::lesson(&mut rng, lesson, save, voice)
+        };
         Session::new(
             Kind::Lesson(lesson),
             steps,
@@ -209,8 +255,14 @@ impl Session {
         )
     }
 
-    pub fn review(signs: Vec<usize>, save: &Save, practice: bool, mut rng: Rng) -> Session {
-        let steps = exercise::review(&mut rng, &signs, save);
+    pub fn review(
+        signs: Vec<usize>,
+        save: &Save,
+        practice: bool,
+        voice: bool,
+        mut rng: Rng,
+    ) -> Session {
+        let steps = exercise::review(&mut rng, &signs, save, voice);
         let kind = if practice {
             Kind::Practice
         } else {
@@ -224,6 +276,32 @@ impl Session {
             .map(|l| Step::Choice(exercise::line_question(&mut rng, text, l)))
             .collect();
         Session::new(Kind::Text(text), steps, Vec::new(), rng)
+    }
+
+    // ───────────── Voix ─────────────
+
+    fn say(&mut self, env: &mut Env, what: Say) {
+        env.say(SESSION_VOICE, &what);
+        self.said = Some(what);
+    }
+
+    /// Joue une seule fois le son qui accompagne l'arrivée d'une étape.
+    fn announce(&mut self, env: &mut Env, what: Say, always: bool) {
+        if self.announced != Some(self.done) {
+            self.announced = Some(self.done);
+            if always || env.save.settings.auto_voice {
+                self.say(env, what);
+            } else {
+                self.said = Some(what);
+            }
+        }
+    }
+
+    /// Retire de la séance tout ce qui demande d'écouter.
+    fn go_silent(&mut self) {
+        let before = self.queue.len();
+        self.queue.retain(|i| !i.step.needs_voice());
+        self.total -= before - self.queue.len();
     }
 
     // ───────────── Affichage ─────────────
@@ -295,6 +373,11 @@ impl Session {
             }
         } else if pressed(ui, Key::Escape) {
             self.confirm_quit = true;
+        } else if pressed(ui, Key::Space)
+            && ui.memory(|m| m.focused().is_none())
+            && let Some(what) = self.said.clone()
+        {
+            env.say(SESSION_VOICE, &what);
         }
         next
     }
@@ -349,6 +432,7 @@ impl Session {
         let ui = &mut child;
         let out = match &item.step {
             Step::Opening(lesson) => self.opening(ui, *lesson, env),
+            Step::Return { lesson, session } => self.returning(ui, *lesson, *session, env),
             Step::Note(unit) => self.note(ui, *unit, env),
             Step::Intro(sign) => self.intro(ui, area, *sign, env),
             Step::Trace { sign, level } => self.trace(ui, area, *sign, *level, env, locked),
@@ -364,6 +448,8 @@ impl Session {
             Step::Match(pairs) => self.matching(ui, area, pairs, env, locked),
             Step::Build { word, tiles } => self.build(ui, area, *word, tiles, env, locked),
             Step::Type(sign) => self.typing(ui, area, *sign, env, locked),
+            Step::Sounds => self.sounds(ui, env),
+            Step::Aloud(word) => self.aloud(ui, area, *word, item.retry, env),
         };
         self.queue.push_front(item);
         out
@@ -378,6 +464,12 @@ impl Session {
             return;
         }
         let first = !item.retry;
+        if let Some(what) = out.say.clone() {
+            self.said = Some(what.clone());
+            if env.save.settings.auto_voice {
+                env.say(SESSION_VOICE, &what);
+            }
+        }
         for &s in &out.about {
             let tally = self.answers.entry(s).or_default();
             match out.verdict {
@@ -422,6 +514,8 @@ impl Session {
             .take()
             .is_some_and(|f| f.verdict == Verdict::Wrong);
         self.work = Work::default();
+        self.said = None;
+        env.voice.stop();
         if let Some(mut item) = self.queue.pop_front() {
             self.done += 1;
             // Une erreur : la question revient plus tard dans la séance.
@@ -462,15 +556,17 @@ impl Session {
         };
         let rank = env.save.rank();
         let mut learned = Vec::new();
+        let mut standing = None;
         self.earned += 3 + 2 * u32::from(stars);
         env.save.wedges += self.wedges;
         if let Kind::Lesson(_) = self.kind {
             for &s in &self.signs {
+                let wrong = self.wrong.contains(&s);
                 if env.save.card(s).is_none() {
                     learned.push(s);
-                } else if self.wrong.contains(&s) {
-                    // Leçon refaite : le signe hésitant revient plus tôt.
-                    env.save.review(s, false, day);
+                } else if wrong || !self.skipped.contains(&s) {
+                    // Une reprise vaut révision : le signe n'est pas redemandé deux fois.
+                    env.save.review(s, !wrong, day);
                 }
                 env.save.learn(s, day);
             }
@@ -485,6 +581,15 @@ impl Session {
             Kind::Lesson(l) => {
                 let best = env.save.lessons.entry(l).or_default();
                 *best = (*best).max(stars);
+                let before = env.save.acquired(l);
+                let again = env.save.worked_on(l, day);
+                env.save.log_lesson(l, day);
+                standing = Some(Standing {
+                    sessions: env.save.sessions(l),
+                    again,
+                    acquired: env.save.acquired(l),
+                    before,
+                });
             }
             Kind::Review => {
                 for &s in &self.signs {
@@ -511,6 +616,7 @@ impl Session {
             stars,
             earned: self.earned,
             learned,
+            standing,
             seals,
             rank: (new_rank > rank).then_some(new_rank),
             streak: env.save.streak(day),
@@ -518,11 +624,11 @@ impl Session {
         });
     }
 
-    fn feedback_bar(&self, ui: &mut Ui, full: Rect, env: &Env) -> bool {
+    fn feedback_bar(&self, ui: &mut Ui, full: Rect, env: &mut Env) -> bool {
         let Some(f) = &self.feedback else {
             return false;
         };
-        let p = &env.pal;
+        let p = &env.pal.clone();
         let (color, mark) = match f.verdict {
             Verdict::Right => (p.green, Icon::Check),
             Verdict::Wrong => (p.red, Icon::Cross),
@@ -545,7 +651,7 @@ impl Session {
 
         let mut text = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(
             pos2(rect.left() + 106.0, rect.top() + 16.0),
-            pos2(rect.right() - 210.0, rect.bottom() - 6.0),
+            pos2(rect.right() - 262.0, rect.bottom() - 6.0),
         )));
         text.spacing_mut().item_spacing.y = 2.0;
         text.horizontal(|ui| {
@@ -556,6 +662,15 @@ impl Session {
             }
         });
         paragraph(&mut text, &f.text, 17.0, p.text, env.eng());
+        if env.save.settings.voice
+            && let Some(what) = &self.said
+        {
+            let at = Rect::from_center_size(
+                pos2(rect.right() - 232.0, rect.center().y),
+                Vec2::splat(42.0),
+            );
+            speaker_at(ui, at, env, "correction", what);
+        }
 
         let mut right = ui.new_child(
             UiBuilder::new()
@@ -575,6 +690,110 @@ impl Session {
     }
 
     // ───────────── Étapes ─────────────
+
+    /// Guide de prononciation.
+    fn sounds(&mut self, ui: &mut Ui, env: &mut Env) -> Option<Outcome> {
+        let p = env.pal;
+        let mut done = false;
+        let width = ui.available_width().min(760.0);
+        centered(ui, width, |ui| {
+            ui.add_space(12.0);
+            label(ui, "À voix haute", bold(16.0), p.gold);
+            label(ui, "Prononcer le sumérien", title(40.0), p.text);
+            ui.add_space(4.0);
+            egui::ScrollArea::vertical()
+                .max_height(ui.available_height() - 76.0)
+                .show(ui, |ui| sound_guide(ui, env));
+            ui.add_space(10.0);
+            done = button(ui, &p, "J'ai compris", Look::Primary).clicked();
+        });
+        (done || enter(ui)).then(passed)
+    }
+
+    /// L'élève lit d'abord seul, puis écoute le modèle et se juge lui-même.
+    fn aloud(
+        &mut self,
+        ui: &mut Ui,
+        area: Rect,
+        word: usize,
+        retry: bool,
+        env: &mut Env,
+    ) -> Option<Outcome> {
+        let p = env.pal;
+        let w = &data().words[word];
+        heading(ui, "Lisez ce mot à voix haute", &p);
+        let top = ui.min_rect().bottom() + 24.0;
+        let heard = self.work.picked.is_some();
+        let board = Rect::from_min_max(
+            pos2(area.left(), top),
+            pos2(area.right(), (top + 230.0).min(area.bottom() - 220.0)),
+        );
+        let mark = env.voice.now(SPELLING_VOICE);
+        spoken_word(ui, board, &w.phrase, mark, env);
+        let mut c = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(
+            pos2(area.left(), board.bottom() + 20.0),
+            area.max,
+        )));
+        let ui = &mut c;
+        if !heard {
+            let mut listen = false;
+            ui.vertical_centered(|ui| {
+                label(
+                    ui,
+                    "Prononcez-le, puis écoutez : signe après signe, et enfin d'un trait.",
+                    body(18.0),
+                    p.muted,
+                );
+                ui.add_space(12.0);
+                listen = button(ui, &p, "Écouter le modèle", Look::Primary).clicked();
+            });
+            if listen || enter(ui) {
+                self.work.picked = Some(0);
+                spell(env, &w.phrase);
+            }
+            return None;
+        }
+        let mut verdict = None;
+        ui.vertical_centered(|ui| {
+            ui.label(phrase_job(&w.phrase, 32.0, &p, env.eng()));
+            label(ui, pronunciation(&w.phrase, env.eng()), body(20.0), p.text);
+            label(ui, &w.fr, body(17.0), p.muted);
+        });
+        ui.add_space(12.0);
+        let widths = 418.0;
+        ui.horizontal(|ui| {
+            ui.add_space(((area.width() - widths) / 2.0).max(0.0));
+            if button(ui, &p, "J'avais bien lu", Look::Primary).clicked() {
+                verdict = Some(true);
+            }
+            if button(ui, &p, "À retravailler", Look::Quiet).clicked() {
+                verdict = Some(false);
+            }
+            if button(ui, &p, "Réécouter", Look::Quiet).clicked() {
+                spell(env, &w.phrase);
+            }
+        });
+        if pressed(ui, Key::Space) && ui.memory(|m| m.focused().is_none()) {
+            spell(env, &w.phrase);
+        }
+        if verdict.is_none() && enter(ui) {
+            verdict = Some(true);
+        }
+        let good = verdict?;
+        if !retry {
+            self.earned += 1;
+            if !good {
+                // Le mot revient une fois avant la fin de la séance.
+                self.queue.push_back(Item {
+                    step: Step::Aloud(word),
+                    retry: true,
+                    line: 0,
+                });
+                self.total += 1;
+            }
+        }
+        Some(passed())
+    }
 
     /// Ce que l'on va voir dans la leçon, et ce qu'on saura lire ensuite.
     fn opening(&mut self, ui: &mut Ui, lesson: usize, env: &mut Env) -> Option<Outcome> {
@@ -614,6 +833,63 @@ impl Session {
                 });
             ui.add_space(10.0);
             done = button(ui, &p, "Commencer la leçon", Look::Primary).clicked();
+        });
+        (done || enter(ui)).then(passed)
+    }
+
+    /// Ouverture d'une séance de reprise. On ne montre pas les réponses.
+    fn returning(
+        &mut self,
+        ui: &mut Ui,
+        lesson: usize,
+        session: usize,
+        env: &mut Env,
+    ) -> Option<Outcome> {
+        let l = &data().lessons[lesson];
+        let p = env.pal;
+        let text = match session {
+            2 => {
+                "Vous avez découvert ces signes lors d'une première séance. Cette fois, plus de présentation : retrouvez-les par vous-même. L'effort de s'en souvenir est justement ce qui les ancre, alors prenez le temps de chercher avant de répondre."
+            }
+            3 => {
+                "Troisième séance. Vous écrirez les lectures au clavier et tracerez les signes de mémoire. À la fin, la leçon sera acquise et la suivante s'ouvrira."
+            }
+            _ => {
+                "Cette leçon est acquise. Une reprise, une ou deux semaines plus tard, suffit à l'installer durablement."
+            }
+        };
+        let mut done = false;
+        let width = ui.available_width().min(720.0);
+        centered(ui, width, |ui| {
+            ui.add_space(36.0);
+            label(
+                ui,
+                format!("Chapitre {} · Leçon {}", l.unit + 1, l.rank + 1),
+                bold(16.0),
+                p.gold,
+            );
+            label(ui, &l.title, title(42.0), p.text);
+            ui.add_space(4.0);
+            if session <= SESSIONS {
+                let (r, _) = ui.allocate_exact_size(vec2(260.0, 34.0), Sense::hover());
+                sessions_mark(
+                    ui.painter(),
+                    &p,
+                    r.left_center() + vec2(8.0, 0.0),
+                    session - 1,
+                );
+                ui.painter().text(
+                    r.left_center() + vec2(70.0, 0.0),
+                    Align2::LEFT_CENTER,
+                    format!("Séance {session} sur {SESSIONS}"),
+                    bold(17.0),
+                    p.text,
+                );
+                ui.add_space(6.0);
+            }
+            paragraph(ui, text, 19.0, p.text, env.eng());
+            ui.add_space(16.0);
+            done = button(ui, &p, "Commencer la séance", Look::Primary).clicked();
         });
         (done || enter(ui)).then(passed)
     }
@@ -705,6 +981,7 @@ impl Session {
         let (left, right) = area.split_left_right_at_fraction(0.5);
         let now = ui.input(|i| i.time);
         let since = *self.work.since.get_or_insert(now);
+        self.announce(env, exercise::sign_sound(sign), false);
 
         let board = left.shrink2(vec2(12.0, 40.0));
         let tablet = tracing::tablet_rect(board, &s.glyph);
@@ -818,6 +1095,7 @@ impl Session {
                     explain: "Vous pourrez y revenir à l'atelier.".to_owned(),
                     about: Vec::new(),
                     stars: None,
+                    say: None,
                 });
             }
         }
@@ -838,6 +1116,7 @@ impl Session {
                 ),
                 about: Vec::new(),
                 stars: Some(stars),
+                say: Some(exercise::sign_sound(sign)),
             }
         })
     }
@@ -856,8 +1135,12 @@ impl Session {
         let ui = &mut ui;
         heading(ui, c.ask, &p);
         let top = ui.min_rect().bottom() + 12.0;
+        if let Prompt::Sound(what) = &c.prompt {
+            self.announce(env, what.clone(), true);
+        }
 
         let signs = matches!(c.options[0], Opt::Sign(_));
+        let words = matches!(c.options[0], Opt::Word(_));
         let columns = if signs {
             c.options.len()
         } else if compact || c.options.len() == 3 {
@@ -871,6 +1154,8 @@ impl Session {
             (area.height() * 0.30).clamp(110.0, 168.0)
         } else if compact {
             54.0
+        } else if words {
+            96.0
         } else {
             62.0
         };
@@ -887,6 +1172,51 @@ impl Session {
             pos2(area.right(), area.bottom() - grid_h - 28.0),
         );
         prompt(ui, board, &c.prompt, env);
+        if let Prompt::Sound(what) = &c.prompt
+            && !locked
+        {
+            let mut aid = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_size(
+                pos2(area.left(), board.bottom() - 92.0),
+                vec2(area.width(), 60.0),
+            )));
+            let help = aid
+                .vertical_centered(|ui| {
+                    if self.work.helped {
+                        let text = format!("On entend à peu près « {} »", heard(what));
+                        label(ui, text, body(20.0), p.text);
+                    }
+                    let name = if self.work.helped {
+                        "Répéter encore"
+                    } else {
+                        "Aide : répéter"
+                    };
+                    link(ui, &p, name)
+                })
+                .inner;
+            if help.clicked() {
+                self.work.helped = true;
+                env.voice.play(SESSION_VOICE, &voice::help_cues(what));
+            }
+            let mut corner = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_size(
+                pos2(area.left(), board.bottom() - 28.0),
+                vec2(area.width(), 28.0),
+            )));
+            if corner
+                .vertical_centered(|ui| link(ui, &p, "Je ne peux pas écouter"))
+                .inner
+                .clicked()
+            {
+                self.go_silent();
+                return Some(Outcome {
+                    verdict: Verdict::Neutral,
+                    title: Some("Sans le son"),
+                    explain: "Les questions d'écoute sont retirées de cette séance.".to_owned(),
+                    about: Vec::new(),
+                    stars: None,
+                    say: None,
+                });
+            }
+        }
 
         let grid = Rect::from_min_size(
             pos2(area.center().x - grid_w / 2.0, board.bottom() + 24.0),
@@ -921,7 +1251,7 @@ impl Session {
         }
         picked.map(|i| {
             self.work.picked = Some(i);
-            Outcome::answer(i == c.answer, c.explain.clone(), c.about.clone())
+            Outcome::answer(i == c.answer, c.explain.clone(), c.about.clone()).saying(c.say.clone())
         })
     }
 
@@ -1009,6 +1339,8 @@ impl Session {
             self.work.chosen = None;
             self.work.reading = None;
             if c == i {
+                let sound = crate::phonetics::reading(&pairs[i].1);
+                env.say(SESSION_VOICE, &Say::Sound(sound));
                 self.work.matched.push(i);
                 finished = self.work.matched.len() == pairs.len();
             } else {
@@ -1067,6 +1399,7 @@ impl Session {
             explain,
             about: Vec::new(),
             stars: None,
+            say: None,
         })
     }
 
@@ -1196,7 +1529,7 @@ impl Session {
             Some(n) if right => n.clone(),
             _ => format!("Dans l'ordre : {}.", names.join(", ")),
         };
-        Some(Outcome::answer(right, explain, goal))
+        Some(Outcome::answer(right, explain, goal).saying(Some(Say::Phrase(w.phrase.clone()))))
     }
 
     fn typing(
@@ -1250,11 +1583,14 @@ impl Session {
         if locked || !submit || self.work.typed.trim().is_empty() {
             return None;
         }
-        Some(Outcome::answer(
-            exercise::typed_right(sign, &self.work.typed),
-            format!("{} se lit : {}.", s.name, s.readings().join(", ")),
-            vec![sign],
-        ))
+        Some(
+            Outcome::answer(
+                exercise::typed_right(sign, &self.work.typed),
+                format!("{} se lit : {}.", s.name, s.readings().join(", ")),
+                vec![sign],
+            )
+            .saying(Some(exercise::sign_sound(sign))),
+        )
     }
 
     // ───────────── Fin de séance ─────────────
@@ -1289,7 +1625,10 @@ impl Session {
                 );
             });
         ui.add_space(12.0);
-        done |= button(ui, &p, "Terminer la lecture", Look::Primary).clicked();
+        ui.horizontal(|ui| {
+            done |= button(ui, &p, "Terminer la lecture", Look::Primary).clicked();
+            listen_to_text(ui, t, env);
+        });
         done || enter(ui)
     }
 
@@ -1313,14 +1652,17 @@ impl Session {
                 .unread()
                 .map(|t| (Kind::Text(t), "Déchiffrer une tablette"))
                 .or_else(|| {
+                    // Une leçon déjà faite aujourd'hui attendra demain.
                     let l = env.save.next_lesson();
-                    (l < data().lessons.len()).then_some((Kind::Lesson(l), "Leçon suivante"))
+                    (l < data().lessons.len() && !env.save.worked_on(l, today()))
+                        .then_some((Kind::Lesson(l), "Leçon suivante"))
                 }),
             _ => None,
         };
         egui::ScrollArea::vertical().show(ui, |ui| {
             let height = 400.0
                 + if r.learned.is_empty() { 0.0 } else { 150.0 }
+                + if r.standing.is_some() { 96.0 } else { 0.0 }
                 + 74.0 * (r.seals.len() + usize::from(r.rank.is_some())) as f32;
             ui.add_space(((full.height() - height) * 0.45).max(28.0));
             ui.vertical_centered(|ui| {
@@ -1362,6 +1704,10 @@ impl Session {
                         "jour de pratique"
                     },
                 );
+                if let Some(s) = &r.standing {
+                    ui.add_space(16.0);
+                    standing_card(ui, &p, s);
+                }
                 if !r.learned.is_empty() {
                     ui.add_space(20.0);
                     label(ui, "Signes appris", bold(16.0), p.gold);
@@ -1432,6 +1778,162 @@ fn new_words(lesson: usize) -> Vec<usize> {
     (0..data().words.len())
         .filter(|&w| data().words[w].lesson == lesson)
         .collect()
+}
+
+/// Propriétaires des lectures à voix haute, pour savoir laquelle est en cours.
+const SESSION_VOICE: u64 = 1;
+const SPELLING_VOICE: u64 = 2;
+pub const TEXT_VOICE: u64 = 3;
+
+/// Épelle un mot, puis le dit.
+fn spell(env: &mut Env, phrase: &Phrase) {
+    if env.save.settings.voice {
+        env.voice.play(SPELLING_VOICE, &voice::spelled_cues(phrase));
+    }
+}
+
+/// Transcription à la française de ce que l'on fait entendre.
+fn heard(what: &Say) -> String {
+    let all: Vec<String> = match what {
+        Say::Sound(s) => vec![s.clone()],
+        Say::List(all) => all.clone(),
+        Say::Phrase(p) => phonetics::words(p).into_iter().map(|w| w.sound).collect(),
+    };
+    let all: Vec<String> = all.iter().map(|s| phonetics::french(s)).collect();
+    all.join(" ")
+}
+
+/// « Se prononce lu·ga·la·ni ».
+pub fn pronunciation(phrase: &Phrase, eng: bool) -> String {
+    let words: Vec<String> = phonetics::words(phrase)
+        .iter()
+        .map(|w| phonetics::syllables(&w.sound).join("·"))
+        .collect();
+    theme::convention(&format!("Se prononce {}", words.join("  ")), eng)
+}
+
+/// Mot en grand sur l'argile ; le signe que l'on entend s'illumine.
+fn spoken_word(ui: &Ui, board: Rect, phrase: &Phrase, mark: Option<usize>, env: &mut Env) {
+    let h = (board.height() - 44.0).clamp(40.0, 150.0);
+    let line = ClayLine::fitted(phrase, h, board.width() - 90.0);
+    let tablet =
+        Rect::from_center_size(board.center(), vec2(line.width + 80.0, line.height + 44.0));
+    env.clay
+        .tablet(ui.painter(), tablet, phrase.text.len() as u32, Tone::Fresh);
+    let at = pos2(tablet.left() + 40.0, tablet.center().y - line.height / 2.0);
+    line.paint(ui.painter(), at, |it| {
+        let silent = phrase.pieces[it.piece].role == Role::Determinative;
+        match mark {
+            Some(voice::WHOLE) if !silent => Ink::Flat(theme::rgb(28, 62, 140)),
+            Some(m) if m == it.piece => Ink::Flat(theme::rgb(28, 62, 140)),
+            _ => Ink::on(Tone::Fresh),
+        }
+    });
+}
+
+/// Bouton « écouter ». Absent si la voix est coupée.
+pub fn speaker(ui: &mut Ui, env: &mut Env, key: impl egui::AsIdSalt, what: &Say) {
+    if !env.save.settings.voice {
+        return;
+    }
+    let (rect, _) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::hover());
+    speaker_at(ui, rect, env, key, what);
+}
+
+/// Bouton « écouter » à un endroit précis.
+pub fn speaker_at(ui: &Ui, rect: Rect, env: &mut Env, key: impl egui::AsIdSalt, what: &Say) {
+    if !env.save.settings.voice {
+        return;
+    }
+    let p = env.pal;
+    let id = ui.scope_id().with("écouter").with(key);
+    let owner = id.value();
+    let resp = ui
+        .interact(rect, id, Sense::click())
+        .on_hover_text("Écouter")
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Écouter"));
+    let playing = env.voice.now(owner).is_some();
+    if resp.hovered() || playing {
+        ui.painter()
+            .circle_filled(rect.center(), rect.width() * 0.5, p.raised);
+    }
+    let color = match (playing, resp.hovered()) {
+        (true, _) => p.gold,
+        (_, true) => p.text,
+        _ => p.lapis,
+    };
+    icon(
+        ui.painter(),
+        Icon::Speaker,
+        rect.center(),
+        rect.width() * 0.27,
+        color,
+    );
+    theme::focus_ring(ui, &p, &resp, rect, 16);
+    if resp.clicked() {
+        env.say(owner, what);
+    }
+}
+
+/// Comment lire les lettres de la translittération, exemples à l'appui.
+pub fn sound_guide(ui: &mut Ui, env: &mut Env) {
+    let p = env.pal;
+    for (letter, how, reading, sense) in [
+        ("š", "comme « ch » dans « chat »", "šeš", "frère"),
+        (
+            "ĝ",
+            "comme « ng » dans « camping », même en début de mot",
+            "ĝeš",
+            "bois",
+        ),
+        (
+            "ḫ",
+            "raclé, comme « ch » dans l'allemand « Bach » ou la jota espagnole",
+            "ḫu",
+            "oiseau",
+        ),
+        ("u", "« ou », jamais « u »", "utu", "soleil"),
+        ("e", "« é » ou « è »", "ke₄", "marque grammaticale"),
+        ("g", "toujours dur, comme dans « gué »", "gi", "roseau"),
+        ("r", "roulé, du bout de la langue", "ur", "chien"),
+        (
+            "an, en, in",
+            "sans nasaliser : « anne », « enne », « inne »",
+            "an",
+            "ciel",
+        ),
+    ] {
+        let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::hover());
+        let y = row.center().y;
+        let put = |x: f32, job: egui::text::LayoutJob| {
+            let g = ui.painter().layout_job(job);
+            ui.painter()
+                .galley(pos2(row.left() + x, y - g.size().y / 2.0), g, p.text);
+        };
+        put(0.0, translit_job(letter, 25.0, p.gold, env.eng()));
+        put(118.0, theme::rich_job(how, 17.0, p.text, 420.0, env.eng()));
+        put(
+            row.width() - 176.0,
+            theme::gloss_job(reading, sense, 21.0, p.log, p.muted, env.eng()),
+        );
+        let at = Rect::from_center_size(pos2(row.right() - 198.0, y), Vec2::splat(32.0));
+        speaker_at(
+            ui,
+            at,
+            env,
+            letter,
+            &Say::Sound(phonetics::reading(reading)),
+        );
+    }
+    ui.add_space(8.0);
+    for text in [
+        "Les indices et les déterminatifs sont muets : on écrit {d}utu, on dit « outou ». Les signes d'un même mot se lient, et une consonne écrite deux fois ne s'entend qu'une : lugal-a-ni se dit lugalani, kal-la se dit kala.",
+        "Cette prononciation est la convention des sumérologues. Les sons du sumérien se reconstituent surtout à travers l'akkadien, et la place de l'accent est inconnue. La voix que vous entendez est une voix de synthèse.",
+    ] {
+        paragraph(ui, text, 17.0, p.muted, env.eng());
+        ui.add_space(4.0);
+    }
 }
 
 /// Les signes d'une leçon, chacun sur sa tablette, avec sa lecture et son sens.
@@ -1560,6 +2062,73 @@ fn award(ui: &mut Ui, p: &Palette, kind: &str, add: impl FnOnce(&mut Ui)) {
         });
 }
 
+/// Trois clous, pleins pour les séances faites.
+pub fn sessions_mark(painter: &egui::Painter, p: &Palette, at: Pos2, done: usize) {
+    let mut mesh = egui::Mesh::default();
+    for i in 0..SESSIONS {
+        let x = at.x + i as f32 * 17.0;
+        let nail = crate::data::Wedge::nail(pos2(x, at.y - 10.0), pos2(x, at.y + 11.0), 12.0);
+        let color = if i < done {
+            p.gold
+        } else {
+            p.muted.gamma_multiply(0.35)
+        };
+        clay::press(&mut mesh, &nail, Ink::Flat(color));
+    }
+    painter.add(mesh);
+}
+
+/// Avancement de la leçon : combien de séances, et quand revenir.
+fn standing_card(ui: &mut Ui, p: &Palette, s: &Standing) {
+    let (head, text) = if s.acquired && !s.before {
+        (
+            "Leçon acquise".to_owned(),
+            "Trois jours de travail : la leçon suivante est ouverte. Deux courtes reprises vous seront proposées dans les deux semaines qui viennent.",
+        )
+    } else if s.acquired {
+        (
+            "Leçon consolidée".to_owned(),
+            "Chaque reprise espacée la grave un peu plus profondément.",
+        )
+    } else if s.again {
+        (
+            format!("Séance {} sur {SESSIONS}", s.sessions),
+            "Vous aviez déjà travaillé cette leçon aujourd'hui : c'est un bon entraînement, mais la séance suivante compte à partir de demain.",
+        )
+    } else if s.sessions + 1 == SESSIONS {
+        (
+            format!("Séance {} sur {SESSIONS}", s.sessions),
+            "Encore une séance, un autre jour, et la leçon suivante s'ouvrira.",
+        )
+    } else {
+        (
+            format!("Séance {} sur {SESSIONS}", s.sessions),
+            "Revenez demain : une leçon se travaille trois jours différents avant d'ouvrir la suivante.",
+        )
+    };
+    egui::Frame::new()
+        .fill(p.panel)
+        .corner_radius(12)
+        .inner_margin(egui::Margin::symmetric(22, 12))
+        .show(ui, |ui| {
+            ui.set_width(520.0);
+            ui.horizontal(|ui| {
+                let (r, _) = ui.allocate_exact_size(vec2(66.0, 50.0), Sense::hover());
+                sessions_mark(
+                    ui.painter(),
+                    p,
+                    r.left_center() + vec2(10.0, 0.0),
+                    if s.acquired { SESSIONS } else { s.sessions },
+                );
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    label(ui, head, bold(18.0), p.text);
+                    label(ui, text, body(16.0), p.muted);
+                });
+            });
+        });
+}
+
 /// Pluie de grains d'orge, la solde du scribe.
 fn falling_grain(ui: &Ui, full: Rect, age: f32, p: &Palette) {
     let mut rng = Rng::new(42);
@@ -1652,18 +2221,25 @@ pub fn writing(ui: &Ui, tablet: Rect, sign: usize, since: f64, env: &mut Env) {
 }
 
 /// Liste des valeurs enseignées d'un signe, colorées selon leur rôle.
-pub fn sign_values(ui: &mut Ui, sign: usize, env: &Env) {
-    let p = &env.pal;
+pub fn sign_values(ui: &mut Ui, sign: usize, env: &mut Env) {
+    let p = env.pal;
     let s = &data().signs[sign];
-    let mut row = |reading: &str, sense: String, role: Role| {
+    let mut row = |reading: &str, sense: String, role: Role, say: Option<Say>| {
         ui.horizontal(|ui| {
+            if let Some(what) = say {
+                speaker(ui, env, (reading, role), &what);
+            } else if env.save.settings.voice {
+                // Un déterminatif est muet : on garde seulement l'alignement.
+                ui.allocate_exact_size(Vec2::splat(34.0), Sense::hover());
+            }
             let mut job = theme::gloss_job(reading, &sense, 27.0, p.role(role), p.text, env.eng());
             job.wrap.max_width = ui.available_width();
             ui.label(job).on_hover_text(role.label());
         });
     };
     for (r, sense) in &s.logs {
-        row(r, sense.clone(), Role::Logogram);
+        let say = Say::Sound(phonetics::reading(r));
+        row(r, sense.clone(), Role::Logogram, Some(say));
     }
     let sounds: Vec<&str> = s.phons.iter().map(String::as_str).collect();
     if !sounds.is_empty() {
@@ -1672,13 +2248,20 @@ pub fn sign_values(ui: &mut Ui, sign: usize, env: &Env) {
         } else {
             "syllabe"
         };
-        row(&sounds.join(", "), what.to_owned(), Role::Phonogram);
+        let say = Say::List(sounds.iter().map(|r| phonetics::reading(r)).collect());
+        row(
+            &sounds.join(", "),
+            what.to_owned(),
+            Role::Phonogram,
+            Some(say),
+        );
     }
     if let Some((r, how)) = &s.det {
         row(
             &format!("{{{r}}}"),
             format!("déterminatif : {how}"),
             Role::Determinative,
+            None,
         );
     }
 }
@@ -1725,8 +2308,15 @@ fn prompt(ui: &Ui, board: Rect, what: &Prompt, env: &mut Env) {
             env.clay
                 .tablet(ui.painter(), tablet, phrase.text.len() as u32, Tone::Fresh);
             let at = pos2(tablet.left() + 40.0, tablet.center().y - line.height / 2.0);
+            // Pendant la lecture, le mot que l'on entend s'illumine.
+            let spoken: Vec<usize> = env
+                .voice
+                .now(SESSION_VOICE)
+                .and_then(|m| phonetics::words(phrase).into_iter().nth(m))
+                .map(|w| w.pieces)
+                .unwrap_or_default();
             line.paint(ui.painter(), at, |it| {
-                if *focus == Some(it.piece) {
+                if *focus == Some(it.piece) || focus.is_none() && spoken.contains(&it.piece) {
                     Ink::Flat(theme::rgb(28, 62, 140))
                 } else {
                     Ink::on(Tone::Fresh)
@@ -1752,6 +2342,25 @@ fn prompt(ui: &Ui, board: Rect, what: &Prompt, env: &mut Env) {
                     body(21.0),
                     p.text,
                 );
+            }
+        }
+        Prompt::Sound(what) => {
+            // Un grand bouton rond ; la barre d'espace fait de même.
+            let c = board.center() - vec2(0.0, 44.0);
+            let r = (board.height() * 0.24).clamp(40.0, 74.0);
+            let playing = env.voice.now(SESSION_VOICE).is_some();
+            let rect = Rect::from_center_size(c, Vec2::splat(r * 2.0));
+            let resp = ui
+                .interact(rect, ui.scope_id().with("réécouter"), Sense::click())
+                .on_hover_text("Réécouter (Espace)")
+                .on_hover_cursor(egui::CursorIcon::PointingHand);
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Réécouter"));
+            ui.painter().circle_filled(c, r, p.panel);
+            let ring = if playing { p.gold } else { p.lapis };
+            ui.painter().circle_stroke(c, r, Stroke::new(3.0, ring));
+            icon(ui.painter(), Icon::Speaker, c, r * 0.42, ring);
+            if resp.clicked() {
+                env.say(SESSION_VOICE, what);
             }
         }
         Prompt::Sense(s) => {
@@ -1780,6 +2389,7 @@ fn option(ui: &mut Ui, rect: Rect, index: usize, o: &Opt, mood: Mood, env: &mut 
     let p = env.pal;
     let name = match o {
         Opt::Sign(s) => format!("Signe {} ({})", index % 100 + 1, data().signs[*s].id),
+        Opt::Word(_) => format!("Mot {}", index % 100 + 1),
         Opt::Translit(t) | Opt::Text(t) => t.clone(),
     };
     let sense = if matches!(mood, Mood::Open | Mood::Chosen | Mood::Slip) {
@@ -1800,6 +2410,13 @@ fn option(ui: &mut Ui, rect: Rect, index: usize, o: &Opt, mood: Mood, env: &mut 
         Mood::Off => p.line,
     };
     let rect = rect.translate(vec2(0.0, -2.0 * hover));
+    if let Opt::Word(w) = o {
+        word_option(ui, rect, index, *w, mood, border, env);
+        theme::focus_ring(ui, &p, &resp, rect, 12);
+        return resp
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .clicked();
+    }
     match o {
         Opt::Sign(s) => {
             let tone = if mood == Mood::Off {
@@ -1847,7 +2464,7 @@ fn option(ui: &mut Ui, rect: Rect, index: usize, o: &Opt, mood: Mood, env: &mut 
                 let mut job = match o {
                     Opt::Translit(t) => translit_job(t, size * 1.15, color, env.eng()),
                     Opt::Text(t) => theme::rich_job(t, size, color, room, env.eng()),
-                    Opt::Sign(_) => unreachable!(),
+                    Opt::Sign(_) | Opt::Word(_) => unreachable!(),
                 };
                 job.wrap.max_width = room;
                 job.halign = egui::Align::Center;
@@ -1883,6 +2500,48 @@ fn option(ui: &mut Ui, rect: Rect, index: usize, o: &Opt, mood: Mood, env: &mut 
     theme::focus_ring(ui, &p, &resp, rect, 12);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
         .clicked()
+}
+
+/// Réponse écrite en cunéiforme, sur sa propre tablette.
+fn word_option(
+    ui: &Ui,
+    rect: Rect,
+    index: usize,
+    word: usize,
+    mood: Mood,
+    border: Color32,
+    env: &mut Env,
+) {
+    let tone = if mood == Mood::Off {
+        Tone::Dull
+    } else {
+        Tone::Fresh
+    };
+    env.clay
+        .tablet(ui.painter(), rect, index as u32 + word as u32, tone);
+    let phrase = &data().words[word].phrase;
+    let line = ClayLine::fitted(phrase, rect.height() - 26.0, rect.width() - 90.0);
+    let at = pos2(
+        rect.center().x - line.width / 2.0 + 12.0,
+        rect.center().y - line.height / 2.0,
+    );
+    line.paint(ui.painter(), at, |_| Ink::on(tone));
+    ui.painter().text(
+        pos2(rect.left() + 24.0, rect.center().y),
+        Align2::CENTER_CENTER,
+        index + 1,
+        bold(15.0),
+        theme::rgb(84, 48, 28),
+    );
+    if mood != Mood::Off {
+        let w = if mood == Mood::Open { 1.5 } else { 4.0 };
+        ui.painter().rect_stroke(
+            rect.expand(2.0),
+            18,
+            Stroke::new(w, border),
+            StrokeKind::Outside,
+        );
+    }
 }
 
 /// Tablette d'un texte entier. `current` : ligne en cours de déchiffrement.
@@ -1955,8 +2614,20 @@ pub fn text_tablet(
             }
         }
         let dim = current.is_some_and(|c| i > c);
+        // Mot que l'on entend, pendant la lecture suivie.
+        let spoken: Vec<usize> = env
+            .voice
+            .now(TEXT_VOICE)
+            .filter(|m| m / voice::LINE_STEP == i)
+            .and_then(|m| {
+                phonetics::words(&t.lines[i].phrase)
+                    .into_iter()
+                    .nth(m % voice::LINE_STEP)
+            })
+            .map(|w| w.pieces)
+            .unwrap_or_default();
         line.paint(ui.painter(), at, |it| {
-            if focus == Some(it.piece) {
+            if focus == Some(it.piece) || spoken.contains(&it.piece) {
                 Ink::Flat(theme::rgb(28, 62, 140))
             } else {
                 Ink::Pressed {
@@ -1977,6 +2648,27 @@ pub fn text_tablet(
         }
     }
     hovered
+}
+
+/// Bouton qui lance ou arrête la lecture suivie d'un texte.
+pub fn listen_to_text(ui: &mut Ui, text: usize, env: &mut Env) {
+    if !env.save.settings.voice {
+        return;
+    }
+    let playing = env.voice.now(TEXT_VOICE).is_some();
+    let name = if playing {
+        "Arrêter la lecture"
+    } else {
+        "Écouter le texte"
+    };
+    if button(ui, &env.pal, name, Look::Quiet).clicked() {
+        if playing {
+            env.voice.stop();
+        } else {
+            let lines = data().texts[text].lines.iter().map(|l| &l.phrase);
+            env.voice.play(TEXT_VOICE, &voice::text_cues(lines));
+        }
+    }
 }
 
 /// Bulle d'explication d'une lecture.
@@ -2045,6 +2737,7 @@ mod tests {
     struct Bot {
         ctx: egui::Context,
         clay: Clay,
+        voice: Voice,
         save: Save,
         time: f64,
     }
@@ -2078,6 +2771,7 @@ mod tests {
             };
             for l in 0..lessons_done {
                 save.lessons.insert(l, 3);
+                save.logs.entry(l).or_default().earlier = true;
                 for &s in &data().lessons[l].signs {
                     save.learn(s, today());
                 }
@@ -2085,6 +2779,7 @@ mod tests {
             Bot {
                 ctx,
                 clay: Clay::default(),
+                voice: Voice::silent(),
                 save,
                 time: 0.0,
             }
@@ -2107,6 +2802,7 @@ mod tests {
                         save: &mut self.save,
                         pal,
                         clay: &mut self.clay,
+                        voice: &mut self.voice,
                     },
                 );
             });
@@ -2118,7 +2814,16 @@ mod tests {
         /// Fait ce qu'il faut pour réussir l'étape ; rate la première question si `slip`.
         fn answer(&mut self, session: &mut Session, slip: bool) {
             match session.queue.front().unwrap().step.clone() {
-                Step::Opening(_) | Step::Note(_) | Step::Intro(_) => {
+                // Écouter, puis se dire satisfait.
+                Step::Aloud(_) => {
+                    self.frame(session, typed(Key::Enter));
+                    self.frame(session, typed(Key::Enter));
+                }
+                Step::Opening(_)
+                | Step::Return { .. }
+                | Step::Note(_)
+                | Step::Intro(_)
+                | Step::Sounds => {
                     self.frame(session, typed(Key::Enter));
                 }
                 Step::Choice(c) => {
@@ -2212,7 +2917,7 @@ mod tests {
     fn a_perfect_lesson_teaches_its_signs() {
         for lesson in [0, 4, 33] {
             let mut bot = Bot::new(lesson);
-            let session = Session::lesson(lesson, &bot.save, Rng::new(lesson as u64 + 1));
+            let session = Session::lesson(lesson, &bot.save, true, Rng::new(lesson as u64 + 1));
             let end = bot.play(session, false);
             assert_eq!(end.errors, 0);
             assert_eq!(bot.save.lessons[&lesson], 3);
@@ -2225,9 +2930,38 @@ mod tests {
     }
 
     #[test]
+    fn a_lesson_opens_the_next_after_three_days() {
+        let mut bot = Bot::new(0);
+        let first = Session::lesson(0, &bot.save, true, Rng::new(5));
+        assert!(matches!(first.queue[0].step, Step::Opening(0)));
+        bot.play(first, false);
+        assert_eq!((bot.save.sessions(0), bot.save.next_lesson()), (1, 0));
+
+        // Le même jour, on peut s'entraîner, mais cela ne compte pas deux fois.
+        let again = Session::lesson(0, &bot.save, true, Rng::new(6));
+        assert!(matches!(
+            again.queue[0].step,
+            Step::Return { session: 2, .. }
+        ));
+        bot.play(again, false);
+        assert_eq!((bot.save.sessions(0), bot.save.next_lesson()), (1, 0));
+
+        // Deux autres jours, simulés en vieillissant le journal.
+        for n in 2..=3 {
+            let log = bot.save.logs.get_mut(&0).unwrap();
+            log.days = log.days.iter().filter_map(|d| d.pred_opt()).collect();
+            let next = Session::lesson(0, &bot.save, false, Rng::new(n));
+            bot.play(next, false);
+            assert_eq!(bot.save.sessions(0), n as usize);
+        }
+        assert!(bot.save.acquired(0));
+        assert_eq!(bot.save.next_lesson(), 1);
+    }
+
+    #[test]
     fn a_missed_question_comes_back() {
         let mut bot = Bot::new(1);
-        let session = Session::lesson(1, &bot.save, Rng::new(9));
+        let session = Session::lesson(1, &bot.save, false, Rng::new(9));
         let steps = session.total;
         let end = bot.play(session, true);
         assert_eq!((end.errors, end.total), (1, steps + 1));
@@ -2238,7 +2972,7 @@ mod tests {
         let mut bot = Bot::new(34);
         for seed in 1..4 {
             let signs: Vec<usize> = (0..12).map(|i| (i * 7 + seed * 5) % 106).collect();
-            let session = Session::review(signs, &bot.save, false, Rng::new(seed as u64));
+            let session = Session::review(signs, &bot.save, false, true, Rng::new(seed as u64));
             bot.play(session, false);
         }
         for text in [0, 14, 18] {
@@ -2250,7 +2984,7 @@ mod tests {
     #[test]
     fn nothing_answers_under_the_quit_dialog() {
         let mut bot = Bot::new(0);
-        let mut session = Session::lesson(0, &bot.save, Rng::new(1));
+        let mut session = Session::lesson(0, &bot.save, true, Rng::new(1));
         bot.frame(&mut session, vec![]);
         bot.frame(&mut session, typed(Key::Escape));
         assert!(session.confirm_quit);

@@ -647,6 +647,7 @@ pub enum Icon {
     Grain,
     Sun,
     Gear,
+    Speaker,
 }
 
 /// Pictogrammes dessinés au trait, dans un carré de côté 2 centré sur `c`.
@@ -770,6 +771,32 @@ pub fn icon(painter: &Painter, kind: Icon, c: Pos2, r: f32, color: Color32) {
             for (y, k) in [(-0.35, 1.0), (0.1, 1.0), (0.52, 1.0)] {
                 grain(-0.3 * k, y, -0.5);
                 grain(0.3 * k, y, 0.5);
+            }
+        }
+        Icon::Speaker => {
+            painter.add(Shape::convex_polygon(
+                vec![p(-0.95, -0.3), p(-0.5, -0.3), p(-0.5, 0.3), p(-0.95, 0.3)],
+                color,
+                Stroke::NONE,
+            ));
+            painter.add(Shape::convex_polygon(
+                vec![
+                    p(-0.55, -0.3),
+                    p(-0.02, -0.75),
+                    p(-0.02, 0.75),
+                    p(-0.55, 0.3),
+                ],
+                color,
+                Stroke::NONE,
+            ));
+            for k in [0.42, 0.8] {
+                let arc = (0..=8)
+                    .map(|i| {
+                        let a = -0.8 + 1.6 * i as f32 / 8.0;
+                        p(0.1 + a.cos() * k, a.sin() * k)
+                    })
+                    .collect();
+                painter.line(arc, s);
             }
         }
         Icon::Gear => {
