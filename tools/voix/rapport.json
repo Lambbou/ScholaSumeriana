@@ -237,7 +237,7 @@
 "tuš": {"note": -0.94, "voisin": ["tus", -0.94], "amputé": ["uš", -0.35], "niveau": 1.0, "durée": 0.66, "parole": 0.2, "prises": 45, "api": "tˈuːʃ", "défauts": [], "oreille": "ok"},
 "u": {"note": -0.28, "voisin": ["a", 0.56], "amputé": ["", 9.0], "niveau": 0.97, "durée": 0.86, "parole": 0.69, "prises": 36, "api": "ˈʊ", "défauts": []},
 "ub": {"note": -0.69, "voisin": ["ud", -0.02], "amputé": ["u", -1.55], "niveau": 0.73, "durée": 0.55, "parole": 0.43, "prises": 45, "api": "ˈʊb", "défauts": []},
-"ubda": {"note": -0.94, "voisin": ["udda", -1.39], "amputé": ["uda", -0.55], "niveau": 0.83, "durée": 0.76, "parole": 0.32, "api": "ˈuːb da", "défauts": []},
+"ubda": {"note": -0.65, "voisin": ["ubta", -0.72], "amputé": ["uda", -0.0], "niveau": 0.8, "durée": 0.79, "parole": 0.29, "api": "ˈub dˌa", "défauts": [], "oreille": "ok"},
 "ud": {"note": -1.3, "voisin": ["ub", 0.4], "amputé": ["u", -2.02], "niveau": 0.96, "durée": 0.94, "parole": 0.45, "prises": 45, "api": "ˈud", "défauts": []},
 "udu": {"note": -1.66, "voisin": ["utu", -1.76], "amputé": ["uu", 0.65], "niveau": 0.56, "durée": 0.8, "parole": 0.56, "prises": 60, "api": "ˈuːdu", "défauts": []},
 "uduše": {"note": -0.14, "voisin": ["uduša", 0.31], "amputé": ["udue", 1.29], "niveau": 0.53, "durée": 1.47, "parole": 0.88, "prises": 48, "api": "udˈuʃɛ", "défauts": []},
