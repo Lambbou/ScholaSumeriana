@@ -1,0 +1,12 @@
+{
+  "urimake": {"parole": 0.8, "lenteur": [1.9, 2.8], "api": ["urˈiːmakeː", "urˈiːma kˈeː"]},
+  "urutu": {"parole": 0.6, "lenteur": [1.8, 2.9], "api": ["ˈuːr ˈuːtuː", "urˈuːtu", "uːrˈuːtuː", "ˈur|ˈuːtuː"]},
+  "gemeutu": {"parole": 0.7, "lenteur": [1.8, 2.8], "api": ["ɡemeː ˈuːtuː", "ɡemˈeː ˈuːtuː", "ɡˈɛmɛ|ˈuːtuː"]},
+  "luninĝirsu": {"parole": 0.95, "api": ["luninŋˈirsu", "lˈuː ninŋˈirsuː", "lunˈinŋirsu", "luː ninŋˈiːrsu"], "lenteur": [1.25, 2.0]},
+  "ninĝešzida": {"parole": 0.95, "api": ["ninŋɛʃzˈiːda", "nˈin ŋˈɛʃ zˈiːda", "ninŋˈɛʃ zˈiːdɑː", "nˈiːnŋɛʃzˈiːda"], "lenteur": [1.25, 2.0]},
+  "aradzu": {"parole": 0.8, "lenteur": [1.7, 2.6], "api": ["arad zˈuː", "ˈarad zˈuː", "arˈɑːd zˈuː", "aːrad zˈuː"]},
+  "kiurike": {"parole": 0.8, "lenteur": [1.7, 2.5], "api": ["kˈi urˈiːke", "kˈiː uːrˈiːkeː", "kiʔuˈriːke", "kˈiː ˈuːri kˈeː"]},
+  "ludiĝira": {"parole": 0.85, "lenteur": [1.7, 2.5], "api": ["lˈu dˈiŋiˌra", "lˈuː diŋˈɪra", "lˈuː dˈiːŋira", "lˈuː dˈiŋir rˈa"]},
+  "lugalkuzu": {"parole": 0.95, "lenteur": [1.6, 2.4], "api": ["luɡˈal|kˈuːzu", "lˈuɡal|kˈuːzuː", "luːɡˈɑːl|kˈuzuː", "luɡˈɑːl kˈuː zˈuː"]},
+  "ubda": {"parole": 0.45, "lenteur": [1.8, 2.8], "api": ["ˈuːbda", "ˈuːbdɑː", "ˈub da", "ˈuːb dˈɑː"]}
+}

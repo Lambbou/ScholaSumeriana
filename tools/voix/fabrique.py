@@ -40,13 +40,17 @@ def transcriptions(syllabes):
         yield api
 
 
+# Plus long silence toléré dans un mot, en centièmes de seconde.
+TROU = 8
+
+
 def energie(a, sr):
     pas = int(sr * .01)
     return np.array([np.sqrt(np.mean(a[i:i + pas] ** 2)) for i in range(0, len(a) - pas + 1, pas)])
 
 
 def desherber(a, sr):
-    """Coupe les silences du début et de la fin, et ramène à 80 ms ceux du milieu."""
+    """Coupe les silences du début et de la fin, et raccourcit en fondu ceux du milieu."""
     pas, e = int(sr * .01), energie(a, sr)
     e = e / e.max()
     net = np.nonzero(e > .08)[0]
@@ -55,12 +59,22 @@ def desherber(a, sr):
         debut -= 1
     while fin < len(e) - 1 and e[fin + 1] > .012:
         fin += 1
-    garde, vide = [], 0
-    for k in range(max(0, debut - 1), min(len(e), fin + 3)):
-        vide = vide + 1 if e[k] < .015 else 0
-        if vide <= 8:
-            garde.append(a[k * pas:(k + 1) * pas])
-    return np.concatenate(garde)
+    a, e = a[max(0, debut - 1) * pas:(fin + 3) * pas], e[max(0, debut - 1):fin + 3]
+    morceaux, reprise, k = [], 0, 0
+    while k < len(e):
+        n = k
+        while n < len(e) and e[n] < .035:
+            n += 1
+        if n - k > TROU and k > 0 and n < len(e):
+            morceaux.append(a[reprise * pas:(k + TROU // 2 + 1) * pas])
+            reprise = n - TROU // 2
+        k = max(n, k + 1)
+    morceaux.append(a[reprise * pas:])
+    out = morceaux[0]
+    for m in morceaux[1:]:
+        f = np.linspace(0, 1, pas)
+        out = np.concatenate([out[:-pas], out[-pas:] * (1 - f) + m[:pas] * f, m[pas:]])
+    return out.copy()
 
 
 def parole(a, sr):
