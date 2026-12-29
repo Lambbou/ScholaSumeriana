@@ -81,7 +81,19 @@ pub struct App {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> App {
         theme::install_fonts(&cc.egui_ctx);
-        App::open(progress::save_path())
+        let app = App::open(progress::save_path());
+        // La fenêtre est encore cachée : c'est le moment d'accorder sa barre de titre.
+        // egui le ferait juste après l'affichage, et Windows garderait alors une barre
+        // noire jusqu'à ce que la fenêtre change d'état.
+        cc.egui_ctx.options_mut(|o| o.sync_window_theme = false);
+        if let Some(window) = cc.winit_window() {
+            window.set_theme(Some(if Palette::of(app.save.settings.appearance).night {
+                winit::window::Theme::Dark
+            } else {
+                winit::window::Theme::Light
+            }));
+        }
+        app
     }
 
     /// Ouvre la progression, ou en commence une.
@@ -292,6 +304,15 @@ impl App {
     fn draw(&mut self, ui: &mut Ui) {
         let pal = Palette::of(self.save.settings.appearance);
         if self.styled != Some(self.save.settings.appearance) {
+            if self.styled.is_some() {
+                let theme = if pal.night {
+                    egui::SystemTheme::Dark
+                } else {
+                    egui::SystemTheme::Light
+                };
+                ui.ctx()
+                    .send_viewport_cmd(egui::ViewportCommand::SetTheme(theme));
+            }
             theme::install_style(ui.ctx(), &pal);
             self.styled = Some(self.save.settings.appearance);
         }
