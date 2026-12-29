@@ -8,5 +8,5 @@
   "kiurike": {"parole": 0.8, "lenteur": [1.7, 2.5], "api": ["kˈi urˈiːke", "kˈiː uːrˈiːkeː", "kiʔuˈriːke", "kˈiː ˈuːri kˈeː"]},
   "ludiĝira": {"parole": 0.85, "lenteur": [1.7, 2.5], "api": ["lˈu dˈiŋiˌra", "lˈuː diŋˈɪra", "lˈuː dˈiːŋira", "lˈuː dˈiŋir rˈa"]},
   "lugalkuzu": {"parole": 0.95, "lenteur": [1.6, 2.4], "api": ["luɡˈal|kˈuːzu", "lˈuɡal|kˈuːzuː", "luːɡˈɑːl|kˈuzuː", "luɡˈɑːl kˈuː zˈuː"]},
-  "ubda": {"parole": 0.45, "lenteur": [1.8, 2.8], "api": ["ˈuːbda", "ˈuːbdɑː", "ˈub da", "ˈuːb dˈɑː"]}
+  "ubda": {"parole": 0.3, "lenteur": [1.5, 2.2], "api": ["ˈuːb da", "ˈub dˌa", "ˈub da"]}
 }
