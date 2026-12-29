@@ -9,6 +9,8 @@ readme = "README.md"
 
 [dependencies]
 eframe = { version = "0.38", default-features = false, features = ["accesskit", "glow", "wayland", "x11"] }
+# Même version qu'eframe : sert à nommer le thème de la fenêtre.
+winit = { version = "0.30", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 directories = "6"
 serde = { version = "1", features = ["derive"] }
