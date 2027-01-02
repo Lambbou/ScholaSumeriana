@@ -158,6 +158,8 @@ pub struct Save {
     /// Sceaux obtenus.
     pub seals: BTreeSet<String>,
     pub name: Option<ScribeName>,
+    /// Légende du sceau composée par l'élève ; vide, le sceau porte son nom et son rang.
+    pub legend: crate::seal::Legend,
     /// La visite guidée a été faite ou refusée.
     pub toured: bool,
     pub settings: Settings,
@@ -417,6 +419,14 @@ impl Save {
         self.logs
             .get(&lesson)
             .is_some_and(|l| l.earlier || l.days.len() >= SESSIONS)
+    }
+
+    /// Signes des leçons acquises, dans l'ordre où on les apprend.
+    pub fn acquired_signs(&self) -> Vec<usize> {
+        (0..data().lessons.len())
+            .filter(|&l| self.acquired(l))
+            .flat_map(|l| data().lessons[l].signs.iter().copied())
+            .collect()
     }
 
     /// Première leçon qui n'est pas encore acquise.

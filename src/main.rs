@@ -9,6 +9,7 @@ mod exercise;
 mod phonetics;
 mod progress;
 mod screens;
+mod seal;
 mod session;
 mod theme;
 mod tour;

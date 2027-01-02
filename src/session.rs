@@ -2083,7 +2083,7 @@ fn standing_card(ui: &mut Ui, p: &Palette, s: &Standing) {
     let (head, text) = if s.acquired && !s.before {
         (
             "Leçon acquise".to_owned(),
-            "Trois jours de travail : la leçon suivante est ouverte. Deux courtes reprises vous seront proposées dans les deux semaines qui viennent.",
+            "Trois jours de travail : la leçon suivante est ouverte et vous pouvez graver ces signes sur votre sceau. Deux courtes reprises vous seront proposées dans les deux semaines qui viennent.",
         )
     } else if s.acquired {
         (

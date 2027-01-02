@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use eframe::egui::{Pos2, Rect, Vec2, pos2, vec2};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Haut de la boîte cadratin, dans les unités de la police d'origine.
 const EM_TOP: f32 = 850.0;
@@ -201,7 +201,7 @@ impl Sign {
 }
 
 /// Rôle d'un signe dans un mot.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
 pub enum Role {
     Logogram,
     Phonogram,

@@ -61,7 +61,7 @@ const STOPS: [Stop; 9] = [
         spot: "Mon sceau",
         screen: Screen::Scribe,
         title: "Votre sceau",
-        text: "Choisissez votre nom de scribe et suivez votre rang, vos journées et les sceaux gagnés.",
+        text: "Choisissez votre nom de scribe, puis composez vous-même votre sceau avec les signes de vos leçons acquises. Suivez aussi votre rang, vos journées et les sceaux gagnés.",
     },
     Stop {
         spot: "Réglages",
