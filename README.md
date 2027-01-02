@@ -16,7 +16,8 @@ On commence par un clou vertical. Au bout du troisième chapitre, on lit en enti
 - **Un guide à chaque pas** : une visite de l'application au premier démarrage, puis, pour chaque leçon, une présentation de ce qu'on va voir et un résumé de ce qu'il faut retenir.
 - **La révision espacée.** Chaque signe revient au moment où il commence à s'effacer.
 - **Un atelier** pour s'exercer librement. En « argile libre », l'application reconnaît le signe que vous dessinez.
-- **De quoi tenir dans la durée** : une ration quotidienne d'orge, des séries de jours, les rangs de l'école de scribes, douze sceaux-cylindres à gagner et un sceau à votre nom.
+- **De quoi tenir dans la durée** : une ration quotidienne d'orge, des séries de jours, les rangs de l'école de scribes et douze sceaux-cylindres à gagner.
+- **Votre propre sceau de scribe**, à composer ligne par ligne avec les signes de vos leçons acquises. Chaque leçon acquise enrichit la palette, et l'application lit le résultat à voix haute.
 
 | | |
 |---|---|

@@ -14,7 +14,7 @@ use rodio::buffer::SamplesBuffer;
 use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
 
 use crate::data::Phrase;
-use crate::phonetics::{self, Spoken};
+use crate::phonetics;
 
 include!(concat!(env!("OUT_DIR"), "/voix.rs"));
 
@@ -291,7 +291,26 @@ pub const LINE_STEP: usize = 1000;
 
 /// Les mots d'une phrase, repérés à partir de `base`.
 pub fn phrase_cues(phrase: &Phrase, base: usize) -> Vec<Cue> {
-    cues(&phonetics::words(phrase), base, BETWEEN_WORDS)
+    let spelling = phonetics::spelling(phrase);
+    let mut all = Vec::new();
+    for (i, w) in phonetics::words(phrase).iter().enumerate() {
+        let parts: Vec<&str> = if built_in(&w.sound).is_some() {
+            vec![&w.sound]
+        } else {
+            // Mot composé par l'élève, sans enregistrement : on le dit signe à signe.
+            spelling
+                .iter()
+                .filter(|s| w.pieces.contains(&s.pieces[0]))
+                .map(|s| s.sound.as_str())
+                .collect()
+        };
+        all.extend(parts.into_iter().map(|s| Cue {
+            sound: s.to_owned(),
+            mark: base + i,
+            rest: BETWEEN_WORDS,
+        }));
+    }
+    all
 }
 
 /// Un texte entier ; la ligne `l`, mot `m`, a pour repère `l * LINE_STEP + m`.
@@ -362,18 +381,6 @@ pub fn help_cues(what: &Say) -> Vec<Cue> {
         .collect()
 }
 
-fn cues(words: &[Spoken], base: usize, rest: f32) -> Vec<Cue> {
-    words
-        .iter()
-        .enumerate()
-        .map(|(i, w)| Cue {
-            sound: w.sound.clone(),
-            mark: base + i,
-            rest,
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -422,6 +429,13 @@ mod tests {
             said(&Say::Phrase(parse("lugal-a-ni"))),
             ["lugal", "a", "ni", "lugalani", "lugalani"]
         );
+    }
+
+    #[test]
+    fn an_unrecorded_word_is_said_sign_by_sign() {
+        let c = phrase_cues(&parse("lugal-ki an"), 0);
+        let sounds: Vec<(&str, usize)> = c.iter().map(|c| (c.sound.as_str(), c.mark)).collect();
+        assert_eq!(sounds, [("lugal", 0), ("ki", 0), ("an", 1)]);
     }
 
     #[test]

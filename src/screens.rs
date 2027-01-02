@@ -10,6 +10,7 @@ use crate::app::Action;
 use crate::clay::{self, ClayLine, Ink, Tone};
 use crate::data::{Phrase, Wedge, data};
 use crate::progress::{Appearance, GODS, PREFIXES, RANKS, SEALS, today};
+use crate::seal::{self, Bench, Done};
 use crate::session::{
     Env, Kind, centered, listen_to_text, phrase_label, piece_bubble, sign_tile, sign_values,
     speaker, speaker_at, text_tablet, writing,
@@ -1058,72 +1059,108 @@ impl Workshop {
 
 // ───────────────────────── Sceau personnel ─────────────────────────
 
-pub fn scribe(ui: &mut Ui, env: &mut Env) -> Action {
-    let pal = env.pal;
-    let mut action = Action::None;
-    egui::ScrollArea::vertical()
-        .id_salt("sceau")
-        .auto_shrink(false)
-        .show(ui, |ui| {
-            let width = (ui.available_width() - 56.0).min(1000.0);
-            centered(ui, width, |ui| {
-                page_title(ui, &pal, "Mon sceau");
-                my_seal(ui, env, &mut action);
-                ui.add_space(22.0);
-                rank_bar(ui, env);
-                ui.add_space(26.0);
-                label(ui, "Mes journées", title(28.0), pal.text);
-                calendar(ui, env);
-                ui.add_space(26.0);
-                label(ui, "Collection de sceaux", title(28.0), pal.text);
-                seals(ui, env);
-                ui.add_space(40.0);
-            });
-        });
-    action
+/// L'écran du sceau, et l'établi où on le compose.
+#[derive(Default)]
+pub struct Desk {
+    bench: Option<Bench>,
+    /// Début du déroulé du cylindre, juste après la gravure.
+    rolled: Option<f64>,
 }
 
-/// Empreinte du sceau de l'élève : son nom, puis son rang.
-fn my_seal(ui: &mut Ui, env: &mut Env, action: &mut Action) {
+impl Desk {
+    pub fn show(&mut self, ui: &mut Ui, env: &mut Env) -> Action {
+        let Some(bench) = &mut self.bench else {
+            return self.scribe(ui, env);
+        };
+        match bench.show(ui, env) {
+            Done::No => Action::None,
+            Done::Cancel => {
+                self.bench = None;
+                Action::None
+            }
+            Done::Engrave(legend) => {
+                self.bench = None;
+                self.rolled = (!env.calm()).then(|| ui.input(|i| i.time));
+                env.save.legend = legend;
+                Action::Save
+            }
+        }
+    }
+
+    fn scribe(&mut self, ui: &mut Ui, env: &mut Env) -> Action {
+        let pal = env.pal;
+        let mut action = Action::None;
+        egui::ScrollArea::vertical()
+            .id_salt("sceau")
+            .auto_shrink(false)
+            .show(ui, |ui| {
+                let width = (ui.available_width() - 56.0).min(1000.0);
+                centered(ui, width, |ui| {
+                    page_title(ui, &pal, "Mon sceau");
+                    let reveal = self.reveal(ui);
+                    my_seal(ui, env, reveal, &mut action);
+                    ui.add_space(12.0);
+                    if seal::invitation(ui, env) {
+                        self.bench = Some(Bench::new(&env.save.legend));
+                    }
+                    ui.add_space(22.0);
+                    rank_bar(ui, env);
+                    ui.add_space(26.0);
+                    label(ui, "Mes journées", title(28.0), pal.text);
+                    calendar(ui, env);
+                    ui.add_space(26.0);
+                    label(ui, "Collection de sceaux", title(28.0), pal.text);
+                    seals(ui, env);
+                    ui.add_space(40.0);
+                });
+            });
+        action
+    }
+
+    /// Avancement du cylindre qui roule sur l'argile, de 0 à 1.
+    fn reveal(&mut self, ui: &Ui) -> f32 {
+        let Some(start) = self.rolled else { return 1.0 };
+        let t = ((ui.input(|i| i.time) - start) / 1.6) as f32;
+        if t >= 1.0 {
+            self.rolled = None;
+            return 1.0;
+        }
+        ui.ctx().request_repaint();
+        // Départ et arrivée en douceur.
+        t * t * (3.0 - 2.0 * t)
+    }
+}
+
+/// Empreinte du sceau de l'élève : la légende qu'il a composée, ou son nom et son rang.
+fn my_seal(ui: &mut Ui, env: &mut Env, reveal: f32, action: &mut Action) {
     let pal = env.pal;
     let mut name = env.save.name.unwrap_or_default();
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 214.0), Sense::hover());
     let tablet = Rect::from_min_size(rect.min + vec2(0.0, 6.0), vec2(330.0, 200.0));
-    env.clay.tablet(ui.painter(), tablet, 4, Tone::Fresh);
-    // Le sceau laisse un champ en creux, bordé d'un filet.
-    let field = tablet.shrink2(vec2(26.0, 24.0));
-    ui.painter()
-        .rect_filled(field, 4, theme::rgb(120, 76, 44).gamma_multiply(0.28));
-    ui.painter().rect_stroke(
-        field,
-        4,
-        Stroke::new(1.5, theme::rgb(255, 236, 206).gamma_multiply(0.35)),
-        StrokeKind::Outside,
-    );
+    let legend: Vec<Phrase> = env.save.legend.iter().map(|l| seal::phrase(l)).collect();
+    if !legend.is_empty() {
+        seal::imprint(ui, env, tablet, &legend, reveal);
+        let side = rect
+            .with_min_x(tablet.right() + 30.0)
+            .shrink2(vec2(0.0, 8.0));
+        let mut c = ui.new_child(UiBuilder::new().max_rect(side));
+        for (i, p) in legend.iter().enumerate() {
+            c.horizontal(|ui| {
+                speaker(ui, env, ("mon sceau", i), &Say::Phrase(p.clone()));
+                phrase_label(ui, p, 27.0, env);
+            });
+        }
+        counts(&mut c, env);
+        if link(&mut c, &pal, "Reprendre le nom proposé par l'école").clicked() {
+            env.save.legend.clear();
+            *action = Action::Save;
+        }
+        return;
+    }
     // Le rang suit l'avancement. Faute de connaître MI, le maître garde « scribe ».
     let rank = RANKS[env.save.rank().min(3)].0;
-    let lines = [name.translit(), rank.to_owned()];
-    let h = field.height() / 2.0;
-    for (i, t) in lines.iter().enumerate() {
-        let phrase = crate::data::parse(t);
-        let line = ClayLine::fitted(&phrase, h * 0.8, field.width() - 24.0);
-        let y = field.top() + i as f32 * h;
-        if i > 0 {
-            ui.painter().hline(
-                field.x_range(),
-                y,
-                Stroke::new(1.5, theme::rgb(90, 50, 28).gamma_multiply(0.5)),
-            );
-        }
-        line.paint(
-            ui.painter(),
-            pos2(
-                field.center().x - line.width / 2.0,
-                y + (h - line.height) / 2.0,
-            ),
-            |_| Ink::on(Tone::Fresh),
-        );
-    }
+    let lines = [name.translit(), rank.to_owned()].map(|t| crate::data::parse(&t));
+    seal::imprint(ui, env, tablet, &lines, reveal);
     let mut c = ui.new_child(
         UiBuilder::new().max_rect(
             rect.with_min_x(tablet.right() + 30.0)
@@ -1150,9 +1187,13 @@ fn my_seal(ui: &mut Ui, env: &mut Env, action: &mut Action) {
         env.save.name = Some(name);
         *action = Action::Save;
     }
-    c.add_space(4.0);
+    counts(&mut c, env);
+}
+
+fn counts(ui: &mut Ui, env: &Env) {
+    ui.add_space(4.0);
     label(
-        &mut c,
+        ui,
         format!(
             "{} signes appris · {} textes lus · {} clous imprimés",
             env.save.cards.len(),
@@ -1160,7 +1201,7 @@ fn my_seal(ui: &mut Ui, env: &mut Env, action: &mut Action) {
             env.save.wedges
         ),
         body(16.5),
-        pal.muted,
+        env.pal.muted,
     );
 }
 
@@ -1311,7 +1352,7 @@ fn seals(ui: &mut Ui, env: &mut Env) {
 }
 
 /// Petit cylindre de lapis, terne tant qu'il n'est pas gagné.
-fn cylinder(painter: &egui::Painter, r: Rect, got: bool, pal: &Palette) {
+pub fn cylinder(painter: &egui::Painter, r: Rect, got: bool, pal: &Palette) {
     let base = if got {
         theme::rgb(38, 78, 158)
     } else {

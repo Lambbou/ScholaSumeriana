@@ -10,7 +10,7 @@ use crate::clay::{Clay, ClayLine, Ink, Tone};
 use crate::data::{data, number_glyph};
 use crate::exercise::Rng;
 use crate::progress::{self, RANKS, SESSIONS, Save, today};
-use crate::screens::{Reader, Signs, Workshop};
+use crate::screens::{Desk, Reader, Signs, Workshop};
 use crate::session::{Env, Kind, Next, Session};
 use crate::theme::{
     self, Icon, Look, Palette, blend, body, bold, button, icon, label, link, title,
@@ -69,6 +69,7 @@ pub struct App {
     signs: Signs,
     reader: Reader,
     workshop: Workshop,
+    desk: Desk,
     /// Point de lecture ouvert depuis l'accueil.
     note: Option<usize>,
     notice: Option<String>,
@@ -119,6 +120,7 @@ impl App {
             signs: Signs::default(),
             reader: Reader::default(),
             workshop: Workshop::default(),
+            desk: Desk::default(),
             note: None,
             notice,
             generation: 0,
@@ -192,6 +194,7 @@ impl App {
                     return;
                 }
                 self.generation += 1;
+                self.desk = Desk::default();
                 let settings = self.save.settings.clone();
                 self.save = Save {
                     settings,
@@ -391,7 +394,7 @@ impl App {
                     Screen::Signs => self.signs.show(ui, &mut env),
                     Screen::Read => self.reader.show(ui, &mut env),
                     Screen::Trace => self.workshop.show(ui, &mut env),
-                    Screen::Scribe => crate::screens::scribe(ui, &mut env),
+                    Screen::Scribe => self.desk.show(ui, &mut env),
                     Screen::Settings => crate::screens::settings(ui, &mut env),
                 }
             })
